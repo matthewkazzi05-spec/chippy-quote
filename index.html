@@ -143,7 +143,7 @@ button.go{box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .instCard{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:min(460px,100%);box-shadow:0 10px 40px rgba(0,0,0,.4)}
 .instCard h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:26px;margin-bottom:6px}
 .instCard p{margin:6px 0}.instCard ol{padding-left:22px;margin:10px 0;font-size:17px}.instCard li{margin:8px 0}
-.instArrow{color:#fff;font-size:34px;line-height:1;margin-top:6px;animation:bob 1s ease-in-out infinite}
+.instArrow{color:#fff;font-size:34px;line-height:1;margin-top:6px;align-self:flex-end;margin-right:14px;animation:bob 1s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(8px)}}
 /* printable quote */
 .pq{background:#fff;color:#111;font-size:13px;line-height:1.45;max-width:780px;margin:0 auto;padding:28px}
@@ -931,6 +931,7 @@ function shouldPrompt(){
  return !(S.installSnooze&&Date.now()<S.installSnooze);
 }
 const SHARE_SVG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
+const MENU_SVG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const PLUS_SVG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
 function showInstall(force){
  if(!force&&!shouldPrompt())return false;
@@ -944,8 +945,10 @@ function showInstall(force){
  }else if(isIOS){
   arrow=!iosOther;
   body=`<h3>Put Chippy Quote on your home screen</h3><p>It then opens like a normal app, even with no signal. Takes 10 seconds.</p>
-  <ol><li>Tap the Share button ${SHARE_SVG} ${iosOther?'(top right)':'at the bottom of the screen'}<br><span class="mut">Can't see it? Tap <b>•••</b> first, then Share.</span></li>
-  <li>Scroll down and tap <b>Add to Home Screen</b> ${PLUS_SVG}</li><li>Tap <b>Add</b> in the top corner</li></ol>
+  <ol><li>Tap the <b>menu button</b> ${MENU_SVG} next to the web address${iosOther?'':' (bottom of the screen)'}</li>
+  <li>Tap <b>Share</b> ${SHARE_SVG}</li>
+  <li>Tap <b>View More</b></li>
+  <li>Tap <b>Add to Home Screen</b> ${PLUS_SVG}, then <b>Add</b></li></ol>
   <p class="mut">Opened from a text? Tap the Safari compass icon to open it in Safari first.</p>`;
  }else if(deferredInstall){
   body=`<h3>Put Chippy Quote on your home screen</h3><p>One tap. It then opens like a normal app, even with no signal.</p>
