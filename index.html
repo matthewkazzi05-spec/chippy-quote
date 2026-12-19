@@ -139,6 +139,12 @@ button.go{box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .swatches button{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 .swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
 .swatches input[type=color]{width:56px;height:44px;padding:2px}
+#inst{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.instCard{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:min(460px,100%);box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.instCard h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:26px;margin-bottom:6px}
+.instCard p{margin:6px 0}.instCard ol{padding-left:22px;margin:10px 0;font-size:17px}.instCard li{margin:8px 0}
+.instArrow{color:#fff;font-size:34px;line-height:1;margin-top:6px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px)}}
 /* printable quote */
 .pq{background:#fff;color:#111;font-size:13px;line-height:1.45;max-width:780px;margin:0 auto;padding:28px}
 .pq{--b:#f2b705;--bi:#1d1600}
@@ -859,6 +865,7 @@ function rSettings(){
  <h2>Easy mode</h2>
  <label for="s-simple" class="tog"><input id="s-simple" type="checkbox" ${s.simple?'checked':''}> Simple mode: bigger text and fewer boxes</label>
  <button type="button" id="s-tour" style="margin-top:10px">Show me how it works again</button>
+ ${isStandalone()?'':'<button type="button" id="s-inst" style="margin-top:10px">Put the app on my home screen</button>'}
  <h2>Data</h2><p class="mut" style="margin-top:0">Everything is saved on this phone only.</p>
  <div class="row"><button type="button" id="clear" style="color:var(--bad)">Start fresh (delete demo data)</button></div>`;
  document.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('input',()=>{s[el.dataset.s]=el.value;save();$('#hdsub').textContent=s.biz||'Quotes for carpenters, done on site'}));
@@ -868,6 +875,7 @@ function rSettings(){
  $('#s-col').addEventListener('input',e=>setCol(e.target.value));
  $('#s-simple').addEventListener('change',e=>{s.simple=e.target.checked;save();applyMode();toast(s.simple?'Simple mode on':'Simple mode off')});
  $('#s-tour').addEventListener('click',()=>startTour());
+ const si=$('#s-inst');si&&si.addEventListener('click',()=>showInstall(true));
  $('#s-logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const r=new FileReader();r.onload=()=>{img.onload=()=>{const sc=Math.min(1,400/img.width);const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);s.logo=c.toDataURL('image/png');save();rSettings();toast('Logo saved')};img.src=r.result};r.readAsDataURL(f)});
  const rm=$('#rmlogo');rm&&rm.addEventListener('click',()=>{s.logo='';save();rSettings()});
  let armed=false;
@@ -907,7 +915,55 @@ function showTour(){
 }
 applyMode();
 render();
-if(!S.toured)setTimeout(startTour,400);
+/* ---------- install prompt ---------- */
+const UA=navigator.userAgent;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const inApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly|LinkedInApp|Twitter/i.test(UA);
+const iosOther=isIOS&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA);
+const isMobile=isIOS||/Android/i.test(UA);
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(shouldPrompt())showInstall()});
+addEventListener('appinstalled',()=>{S.installed=true;save();closeInstall()});
+function shouldPrompt(){
+ if(isStandalone()||S.installed||!isMobile)return false;
+ try{if(window.top!==window)return false}catch(e){return false}
+ return !(S.installSnooze&&Date.now()<S.installSnooze);
+}
+const SHARE_SVG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
+const PLUS_SVG='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+function showInstall(force){
+ if(!force&&!shouldPrompt())return false;
+ closeInstall();
+ const w=document.createElement('div');w.id='inst';w.setAttribute('role','dialog');w.setAttribute('aria-label','Put Chippy Quote on your home screen');
+ let body,arrow=false;
+ if(inApp){
+  body=`<h3>Open this in ${isIOS?'Safari':'Chrome'} first</h3><p>You're inside another app's browser, which can't save apps.</p>
+  <ol><li>Tap the <b>•••</b> or <b>⋮</b> menu (top or bottom corner)</li><li>Tap <b>Open in ${isIOS?'Safari':'browser'}</b></li><li>The steps to save it will show there</li></ol>
+  <button type="button" class="go" id="instCopy" style="width:100%">Or copy the link</button>`;
+ }else if(isIOS){
+  arrow=!iosOther;
+  body=`<h3>Put Chippy Quote on your home screen</h3><p>It then opens like a normal app, even with no signal. Takes 10 seconds.</p>
+  <ol><li>Tap the Share button ${SHARE_SVG} ${iosOther?'(top right)':'at the bottom of the screen'}<br><span class="mut">Can't see it? Tap <b>•••</b> first, then Share.</span></li>
+  <li>Scroll down and tap <b>Add to Home Screen</b> ${PLUS_SVG}</li><li>Tap <b>Add</b> in the top corner</li></ol>
+  <p class="mut">Opened from a text? Tap the Safari compass icon to open it in Safari first.</p>`;
+ }else if(deferredInstall){
+  body=`<h3>Put Chippy Quote on your home screen</h3><p>One tap. It then opens like a normal app, even with no signal.</p>
+  <button type="button" class="go" id="instGo" style="width:100%;min-height:54px;font-size:18px">Install the app</button>`;
+ }else{
+  body=`<h3>Put Chippy Quote on your home screen</h3><ol><li>Tap the <b>⋮</b> menu at the top right</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b></li><li>Tap <b>Install</b></li></ol>`;
+ }
+ w.innerHTML=`<div class="instCard">${body}<button type="button" id="instLater" style="width:100%;margin-top:8px">Not now</button></div>${arrow?'<div class="instArrow" aria-hidden="true">▼</div>':''}`;
+ document.body.appendChild(w);
+ const g=$('#instGo');g&&g.addEventListener('click',async()=>{deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>({}));deferredInstall=null;if(r.outcome==='accepted'){S.installed=true;save()}closeInstall()});
+ const c=$('#instCopy');c&&c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);toast('Link copied. Paste it into '+(isIOS?'Safari':'Chrome'))}catch(e){toast(location.href)}});
+ $('#instLater').addEventListener('click',()=>{S.installSnooze=Date.now()+3*864e5;save();closeInstall()});
+ $('#instLater').focus();
+ return true;
+}
+function closeInstall(){const w=$('#inst');if(w){w.remove();if(!S.toured&&tourAt<0)setTimeout(startTour,300)}}
+if(shouldPrompt())setTimeout(()=>{if(!showInstall()&&!S.toured)startTour()},500);
+else if(!S.toured)setTimeout(startTour,400);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script>
 </body>
