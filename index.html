@@ -796,7 +796,7 @@ function rPreview(){
   signSheet(`Quote #${q.no}: ${q.title||'Job'}`,`Total ${money(totals(q).total)}${S.settings.gst?' inc GST':''}. By signing, the client accepts this quote and its terms.`,(img,name)=>{q.sig=img;q.sigName=name;q.sigDate=today();q.status='accepted';save();toast('Quote accepted. Job won 🎉');rPreview()});
  });
  $('#inv').addEventListener('click',()=>{
-  if(!q.inv){q.inv={date:today(),due:addDays(today(),num(S.settings.payDays)||7),paidDep:q.sig&&num(S.settings.deposit)?+depositDue(q).toFixed(2):0,paid:false};q.status='accepted';save()}
+  if(!q.inv){q.inv={date:today(),due:addDays(today(),num(S.settings.payDays)||7),paidDep:q.sig&&num(S.settings.deposit)?+depositDue(q).toFixed(2):0,paid:false,prev:q.status};q.status='accepted';save()}
   go('invoice',q.id);
  });
 }
@@ -809,6 +809,7 @@ function rInvoice(){
   <label for="i-dep">Deposit already paid ($)</label><input id="i-dep" inputmode="decimal" value="${esc(inv.paidDep)}">
   <p class="mut" style="margin:8px 0 0">Signed variations are added automatically.</p>
   <div class="row" style="margin-top:10px"><button type="button" class="go" id="ipdf" style="flex:1">Save as PDF</button><button type="button" id="ipaid" style="flex:1;color:var(--ok)">${inv.paid?'✓ Paid':'Mark as paid'}</button></div>
+  <button type="button" id="iundo" style="width:100%;margin-top:8px">Undo invoice (change back to a quote)</button>
  </div>
  <div id="preview">${invDoc(q)}</div>`;
  const re=()=>{save();$('#preview').innerHTML=invDoc(q)};
@@ -817,6 +818,7 @@ function rInvoice(){
  $('#i-due').addEventListener('input',e=>{inv.due=e.target.value;re()});
  $('#i-dep').addEventListener('input',e=>{inv.paidDep=num(e.target.value);re()});
  $('#ipdf').addEventListener('click',()=>printDoc(invDoc(q),`Invoice INV-${q.no} ${q.client||''}`.trim()));
+ $('#iundo').addEventListener('click',()=>{q.status=inv.prev||'sent';delete q.inv;save();go('preview',q.id);toast('Changed back to a quote')});
  $('#ipaid').addEventListener('click',()=>{inv.paid=!inv.paid;save();toast(inv.paid?'Marked as paid':'Marked as unpaid');rInvoice()});
 }
 
