@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chippy Quote</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Chippy Quote">
+<meta name="theme-color" content="#f2b705">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#121212);--ink:light-dark(#171717,#f1f1f1);--mut:light-dark(#666,#a3a3a3);--card:light-dark(#fff,#1d1d1d);--line:light-dark(#e2ddd2,#303030);--hi:#f2b705;--hiink:#1d1600;--ok:light-dark(#18794e,#5fd39a);--bad:light-dark(#b42318,#ff8a80);--blue:light-dark(#1f5eff,#82a6ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.15}
+h2{font-size:20px;margin:22px 0 10px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weight:500}
+.go{background:var(--hi);color:var(--hiink);border-color:var(--hi)}
+.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+main{max-width:720px;margin:0 auto;padding:0 16px 30px}
+header{background:var(--hi);color:var(--hiink);padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header .in{max-width:720px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{font-size:24px;letter-spacing:-.3px}
+header .sub{font-size:13px;opacity:.75;font-weight:500}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.q{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;width:100%;text-align:left;font-weight:400;padding:14px;min-height:64px}
+.q b{display:block}
+.amt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;border:1px solid var(--line);text-transform:uppercase;letter-spacing:.4px}
+.chip.sent{color:var(--blue);border-color:currentColor}.chip.accepted{color:var(--ok);border-color:currentColor}.chip.declined{color:var(--bad);border-color:currentColor}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;max-width:240px;border:0;border-radius:0;background:none;min-height:64px;font-size:14px;color:var(--mut)}
+nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--hi)}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--card)}
+.item .top{display:flex;gap:8px;align-items:center}
+.item .top input{flex:1}
+.item .kind{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.x{min-width:44px;padding:0;color:var(--bad)}
+.item .grid3 label{margin-top:6px}
+.line{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;margin-top:6px}
+.tot{display:flex;justify-content:space-between;padding:4px 0;font-variant-numeric:tabular-nums}
+.tot.big{font-size:22px;font-weight:800;border-top:2px solid var(--ink);margin-top:6px;padding-top:8px}
+.sticky{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--bg);padding:10px 0;border-top:1px solid var(--line);margin-top:14px}
+.empty{text-align:center;padding:30px 10px;color:var(--mut)}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);max-height:90vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+dialog .db{padding:4px 16px 16px}
+.calcs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.calcs button{min-height:72px;text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:15px}
+.calcs button span{font-weight:400;font-size:12px;color:var(--mut)}
+.out{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px}
+.out div{display:flex;justify-content:space-between;gap:8px}
+.logo-prev{max-height:60px;max-width:160px;display:block;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.on{opacity:1}
+#doc{display:none}
+.adds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adds button{min-height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
+.adds span{font-weight:400;font-size:12px;opacity:.8}
+.step{display:flex;align-items:stretch;gap:6px}.step button{min-width:48px;font-size:22px;padding:0}.step input{text-align:center}
+.step output{min-width:36px;text-align:center;font-size:20px;font-weight:800;align-self:center}
+.wk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;border-radius:99px}.chips button.on{background:var(--hi);color:var(--hiink);border-color:var(--hi)}
+.mlist{display:grid;gap:6px;margin-top:12px;max-height:40vh;overflow:auto}
+.mlist button{display:flex;justify-content:space-between;gap:10px;text-align:left;font-weight:500}.mlist b{white-space:nowrap}
+.say{width:100%;min-height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;margin-bottom:8px;border:2px dashed var(--hi)}
+.say span{font-weight:400;font-size:13px;color:var(--mut)}
+.trow{display:flex;gap:6px}.trow button:first-child{flex:1;display:flex;justify-content:space-between;gap:10px;text-align:left;font-weight:500}
+.tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}.tog input{width:24px;min-height:24px;height:24px}
+.spot{position:relative;z-index:30;box-shadow:0 0 0 4px var(--blue)!important;border-radius:10px}
+nav:has(.spot){z-index:30}
+#tourDim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20}
+body.simple nav button{font-size:15px}
+#tour{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:50;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);max-width:520px;margin:0 auto}
+#tour.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+#tour p{margin:4px 0 12px;font-size:17px;font-weight:600}
+body.simple{font-size:18px}
+body.simple input,body.simple select,body.simple textarea,body.simple button{font-size:18px}
+body.simple label{font-size:16px}
+body.simple .adv{display:none!important}
+body.simple .grid3{grid-template-columns:1fr 1fr}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.ph{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.ph .x{position:absolute;top:4px;right:4px;background:var(--card);min-height:36px;min-width:36px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--ink);font-size:16px;cursor:pointer;margin:0}
+.vh:focus-visible+.btnlike,.btnlike:has(+.vh:focus-visible){outline:3px solid var(--blue)}
+.pad{width:100%;height:180px;background:#fff;border:2px dashed var(--line);border-radius:12px;touch-action:none;display:block}
+.sigimg{height:44px;background:#fff;border-radius:6px}
+.pq .dep{display:flex;justify-content:space-between;margin-left:auto;width:min(300px,100%);margin-top:6px;padding:6px 8px;background:#fff6d6;border-radius:6px}
+.pq .pph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.pq .pph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px}
+.pq .sign img{max-width:100%}
+.pq a{color:#1f5eff}
+.pq h1{font-size:40px;font-weight:800;letter-spacing:.5px;line-height:1}
+.pq th{background:color-mix(in srgb,var(--b) 22%,#fff)!important}
+.pq .totals .g{background:var(--b);color:var(--bi);border:0!important;padding:8px 10px!important;border-radius:6px;margin-top:6px}
+.pq .dep{background:color-mix(in srgb,var(--b) 14%,#fff)!important;border:1px solid color-mix(in srgb,var(--b) 50%,#fff)}
+.pq h3{font-size:20px!important;margin-top:4px}
+.pq .to{background:#f7f6f3;border-radius:8px;padding:10px 12px}
+.pq tbody tr:nth-child(even) td{background:#fbfaf8}
+/* ---- polish ---- */
+h1,h2,h3,.amt,.tot.big,.adds b,.calcs button,.say b,nav button,.pq h1,.pq h3,.step output{font-family:"Barlow Condensed",Barlow,sans-serif}
+header h1{font-size:30px;font-weight:800;letter-spacing:.2px}
+h2{font-size:24px;font-weight:700}
+header{position:relative;padding-bottom:18px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(-45deg,var(--hiink) 0 10px,transparent 10px 20px);opacity:.85}
+.card,.item{box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.04);border-radius:14px}
+.q{border-left:6px solid var(--line)}.q.sent{border-left-color:var(--blue)}.q.accepted{border-left-color:var(--ok)}.q.declined{border-left-color:var(--bad)}.q.invoiced{border-left-color:var(--hi)}.q.paid{border-left-color:var(--ok)}
+.q b{font-size:17px}
+.amt{font-weight:800;font-size:19px}
+.chip{background:var(--bg)}
+.ic{width:20px;height:20px;flex:none;vertical-align:-4px;margin-right:6px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.adds button .ic,.say .ic{width:26px;height:26px;margin:0 0 4px}
+.adds b,.say b{font-size:19px;font-weight:700}
+.adds button{min-height:84px;border-radius:14px}
+.calcs button{font-size:18px;font-weight:700}
+.calcs button .ic{width:26px;height:26px;margin-bottom:4px}
+nav button{font-size:16px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button .ic{margin:0}
+button{border-radius:12px}
+button.go{box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.swatches button{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.swatches input[type=color]{width:56px;height:44px;padding:2px}
+/* printable quote */
+.pq{background:#fff;color:#111;font-size:13px;line-height:1.45;max-width:780px;margin:0 auto;padding:28px}
+.pq{--b:#f2b705;--bi:#1d1600}
+.pq .hd{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:6px solid var(--b);padding-bottom:14px}
+.pq .hd img{max-height:70px;max-width:200px}
+.pq h1{font-size:28px;letter-spacing:1px}
+.pq .meta{text-align:right}
+.pq .to{display:flex;justify-content:space-between;gap:20px;margin:18px 0}
+.pq table{width:100%;border-collapse:collapse;margin-top:8px}
+.pq th{text-align:left;background:#f4f1ea;padding:7px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.pq td{padding:7px 8px;border-bottom:1px solid #e6e1d6;vertical-align:top}
+.pq .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pq .totals{margin-left:auto;width:min(300px,100%);margin-top:12px}
+.pq .totals div{display:flex;justify-content:space-between;padding:3px 0}
+.pq .totals .g{font-size:18px;font-weight:800;border-top:2px solid #111;padding-top:6px;margin-top:4px}
+.pq .terms{margin-top:22px;font-size:12px;color:#444;white-space:pre-wrap}
+.pq .sign{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:30px;font-size:12px}
+.pq .sign div{border-top:1px solid #999;padding-top:4px}
+#preview .pq{border-radius:12px;border:1px solid var(--line);padding:18px;overflow-x:auto}
+@media print{
+ @page{margin:12mm}
+ body{background:#fff;padding:0}
+ body>*:not(#doc){display:none!important}
+ #doc{display:block!important}
+ .pq{padding:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><div><h1>Chippy Quote</h1><div class="sub" id="hdsub">Quotes for carpenters, done on site</div></div><button class="dark" id="newBtn" type="button">+ New quote</button></div></header>
+<main id="app"></main>
+<nav aria-label="Main">
+ <button type="button" data-go="list"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Quotes</button>
+ <button type="button" data-go="prices"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>My prices</button>
+ <button type="button" data-go="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>My business</button>
+</nav>
+<dialog id="calc"><div class="dh"><h3 id="calcTitle">Calculators</h3><button type="button" id="calcClose">Close</button></div><div class="db" id="calcBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="doc"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const fmtDate=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`};
+const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return iso(x)};
+const ICONS={
+ ruler:'<path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
+ worker:'<path d="M4 15a8 8 0 0 1 16 0"/><path d="M3 15h18v3H3zM10 7V5h4v2"/><path d="M12 7v4"/>',
+ plank:'<rect x="2" y="7" width="20" height="10" rx="1"/><path d="M6 10c2 1 4 1 6 0s4-1 6 0M6 14c2 1 4 1 6 0"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ camera:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
+ star:'<path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+ file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
+ send:'<path d="M21 3 3 11l7 3 3 7z"/><path d="m10 14 11-11"/>',
+ check:'<path d="m5 12 5 5 9-10"/>',
+ cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ tag:'<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+ home:'<path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/>',
+ deck:'<path d="M3 9h18M3 13h18M3 17h18M6 9v10M18 9v10"/>',
+ frame:'<path d="M3 4h18M3 20h18M6 4v16M10 4v16M14 4v16M18 4v16"/>',
+ fence:'<path d="M5 21V6l2-2 2 2v15M15 21V6l2-2 2 2v15M3 10h18M3 16h18"/>',
+ pergola:'<path d="M2 7h20M2 10h20M5 7v14M19 7v14M8 4v6M12 4v6M16 4v6"/>',
+ stairs:'<path d="M3 21h5v-5h5v-5h5V6h3"/>',
+ clad:'<path d="M4 3h16v18H4zM4 7h16M4 11h16M4 15h16M4 19h16"/>',
+ door:'<path d="M5 21V3h14v18"/><path d="M3 21h18M15 12h.01"/>',
+ trim:'<path d="M3 17h18v4H3zM3 17c3-2 6-2 9 0"/>'
+};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+
+const KEY='chippyquote-v1';
+const DEFAULT_PRICES=[
+ {k:'deckBoard',name:'Merbau decking 90x19',unit:'lm',price:7.9},
+ {k:'joist',name:'H3 treated pine joist 90x45',unit:'lm',price:6.5},
+ {k:'bearer',name:'H3 treated pine bearer 140x45',unit:'lm',price:11.5},
+ {k:'deckScrew',name:'Decking screws (box of 500)',unit:'box',price:69},
+ {k:'stud',name:'MGP10 framing 90x45',unit:'lm',price:5.2},
+ {k:'paling',name:'Treated pine paling 1.8m',unit:'each',price:3.2},
+ {k:'post',name:'Fence post 100x75 2.4m H4',unit:'each',price:24},
+ {k:'rail',name:'Fence rail 75x38',unit:'lm',price:4.1},
+ {k:'concrete',name:'Rapid set concrete 20kg',unit:'bag',price:11},
+ {k:'skirting',name:'Pine skirting 66mm',unit:'lm',price:4.5},
+ {k:'nails',name:'Nails / fixings allowance',unit:'job',price:40},
+ {k:'pPost',name:'Pergola post 90x90 H4 3.0m',unit:'each',price:48},
+ {k:'pBeam',name:'Pergola beam 190x45 H3',unit:'lm',price:16},
+ {k:'pBracket',name:'Galv post stirrup / bracket',unit:'each',price:14},
+ {k:'stringer',name:'Stair stringer 290x45 LVL',unit:'lm',price:22},
+ {k:'tread',name:'Stair tread 280x32 hardwood',unit:'lm',price:28},
+ {k:'clad',name:'Weatherboard cladding',unit:'lm',price:9.5},
+ {k:'cladNails',name:'Cladding nails (box)',unit:'box',price:45},
+ {k:'door',name:'Internal door slab',unit:'each',price:120},
+ {k:'doorHw',name:'Door hinges, handle, stop',unit:'each',price:55}
+];
+function defaultRates(r){return[{id:'chippy',name:'Carpenter',rate:r},{id:'appr',name:'Apprentice',rate:45},{id:'lab',name:'Labourer',rate:55},{id:'wknd',name:'Weekend / after hours',rate:125}]}
+const rates=()=>S.settings.rates;
+function blank(){return{settings:{biz:'',abn:'',phone:'',email:'',addr:'',logo:'',rate:85,rates:defaultRates(85),hpd:8,markup:15,gst:true,valid:30,next:1001,deposit:30,brand:'#f2b705',bank:'',bsb:'',acct:'',payLink:'',payDays:7,terms:'Quote valid for 30 days. 30% deposit required to book in. Balance due on completion. Any variations will be quoted separately before work starts.'},prices:DEFAULT_PRICES.map(p=>({...p})),quotes:[]}}
+function demo(){
+ const d=blank();
+ Object.assign(d.settings,{biz:'Demo Carpentry Co',abn:'12 345 678 901',phone:'0400 000 000',email:'jobs@democarpentry.com.au',addr:'Sydney NSW',bank:'Demo Carpentry Co',bsb:'062-000',acct:'1234 5678'});
+ d.quotes.push({id:uid(),no:1001,date:today(),client:'Sarah Thompson',cphone:'0411 222 333',cemail:'',site:'14 Example St, Parramatta NSW',title:'Merbau deck 6m x 4m',notes:'Includes removal of old pavers. Deck stain not included.',status:'sent',photos:[],variations:[{id:uid(),desc:'Add 3 steps down to the lawn',amount:650,date:today(),sig:'',name:''}],items:[
+  {id:uid(),kind:'material',desc:'Merbau decking 90x19',qty:269,unit:'lm',price:7.9},
+  {id:uid(),kind:'material',desc:'H3 treated pine joist 90x45',qty:56,unit:'lm',price:6.5},
+  {id:uid(),kind:'material',desc:'Decking screws (box of 500)',qty:2,unit:'box',price:69},
+  {id:uid(),kind:'labour',desc:'Carpenter x 2, 3 days',qty:48,unit:'hrs',price:85,who:'chippy'},
+  {id:uid(),kind:'labour',desc:'Apprentice x 1, 3 days',qty:24,unit:'hrs',price:45,who:'appr'},
+  {id:uid(),kind:'other',desc:'Rubbish removal / skip bin',qty:1,unit:'job',price:380}
+ ]});
+ d.templates=[{id:uid(),title:'Merbau deck 6m x 4m',notes:d.quotes[0].notes,markup:15,items:d.quotes[0].items.map(i=>({...i}))}];
+ d.settings.next=1002;return d;
+}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S)S=demo();
+S.prices=S.prices||[];
+S.removed=S.removed||[];
+for(const d of DEFAULT_PRICES)if(!S.prices.some(p=>p.k===d.k)&&!S.removed.includes(d.k))S.prices.push({...d});
+S.settings=Object.assign(blank().settings,S.settings);
+S.calcDefaults=S.calcDefaults||{};
+S.templates=S.templates||[];
+if(!S.settings.rates)S.settings.rates=defaultRates(S.settings.rate||85);
+for(const q of S.quotes){q.photos=q.photos||[];q.variations=q.variations||[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save. Storage full?')}};
+const price=k=>(S.prices.find(p=>p.k===k)||{price:0});
+
+function totals(q){
+ let lab=0,mat=0,oth=0;
+ for(const i of q.items){const v=num(i.qty)*num(i.price);if(i.kind==='labour')lab+=v;else if(i.kind==='material')mat+=v;else oth+=v}
+ const mk=mat*num(q.markup??S.settings.markup)/100;
+ const sub=lab+mat+mk+oth;const gst=S.settings.gst?sub*0.1:0;
+ return{lab,mat,mk,oth,sub,gst,total:sub+gst};
+}
+// what the client sees per line: materials carry the markup inside the price
+const signedVars=q=>(q.variations||[]).filter(v=>v.sig);
+function varTotals(q){const sub=signedVars(q).reduce((a,v)=>a+num(v.amount),0);const gst=S.settings.gst?sub*0.1:0;return{sub,gst,total:sub+gst}}
+const depositDue=q=>totals(q).total*num(S.settings.deposit)/100;
+function clientPrice(q,i){return i.kind==='material'?num(i.price)*(1+num(q.markup??S.settings.markup)/100):num(i.price)}
+
+let view='list',cur=null;
+function go(v,id){view=v;cur=id?S.quotes.find(q=>q.id===id):null;render();window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+function newQuote(t){
+ const q={id:uid(),no:S.settings.next++,date:today(),client:'',cphone:'',cemail:'',site:'',title:t?t.title:'',notes:t?t.notes:'',status:'draft',items:t?t.items.map(i=>({...i,id:uid()})):[],photos:[],variations:[]};
+ if(t&&t.markup!=null)q.markup=t.markup;
+ S.quotes.unshift(q);save();go('edit',q.id);
+}
+$('#newBtn').addEventListener('click',()=>{
+ if(!S.templates.length)return newQuote();
+ $('#calcBody').oninput=null;$('#calcBody').onchange=null;
+ $('#calcTitle').textContent='New quote';
+ $('#calcBody').innerHTML=`<button type="button" class="go" id="tblank" style="width:100%;margin-top:12px">Blank quote</button>
+ <p class="mut" style="margin:14px 0 4px"><b>Or start from a saved job</b></p>
+ <div class="mlist" id="tl">${S.templates.map(t=>`<div class="trow"><button type="button" data-t="${t.id}"><span>${ic('star')}${esc(t.title||'Untitled')}</span><b>${money(totals(t).total)}</b></button><button type="button" class="x" data-tdel="${t.id}" aria-label="Delete template ${esc(t.title)}">✕</button></div>`).join('')}</div>`;
+ $('#tblank').addEventListener('click',()=>{dlg.close();newQuote()});
+ $('#tl').addEventListener('click',e=>{
+  const d=e.target.closest('[data-tdel]');if(d){S.templates=S.templates.filter(t=>t.id!==d.dataset.tdel);save();d.closest('.trow').remove();toast('Template deleted');if(!S.templates.length)dlg.close();return}
+  const b=e.target.closest('[data-t]');if(!b)return;dlg.close();newQuote(S.templates.find(t=>t.id===b.dataset.t));toast('Started from template');
+ });
+ dlg.showModal();
+});
+
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===view||(view!=='prices'&&view!=='settings'&&b.dataset.go==='list')));
+ document.querySelectorAll('nav button').forEach(b=>{if(b.hasAttribute('aria-current'))b.setAttribute('aria-current','page')});
+ $('#hdsub').textContent=S.settings.biz||'Quotes for carpenters, done on site';
+ ({list:rList,edit:rEdit,preview:rPreview,invoice:rInvoice,prices:rPrices,settings:rSettings})[view]();
+}
+
+function rList(){
+ const qs=S.quotes;
+ const won=qs.filter(q=>q.status==='accepted').reduce((a,q)=>a+totals(q).total+varTotals(q).total,0);
+ const owed=qs.filter(q=>q.inv&&!q.inv.paid).reduce((a,q)=>a+totals(q).total+varTotals(q).total-num(q.inv.paidDep),0);
+ const out=qs.filter(q=>q.status==='sent').reduce((a,q)=>a+totals(q).total,0);
+ $('#app').innerHTML=`
+ <div class="grid2" style="margin-top:14px">
+  <div class="card"><div class="mut">Waiting on reply</div><div class="amt" style="font-size:22px">${money(out)}</div></div>
+  <div class="card"><div class="mut">Won</div><div class="amt" style="font-size:22px;color:var(--ok)">${money(won)}</div></div>
+ </div>
+ ${owed?`<div class="card"><div class="mut">Invoices not paid yet</div><div class="amt" style="font-size:22px;color:var(--bad)">${money(owed)}</div></div>`:''}
+ <h2>Quotes</h2>
+ ${qs.length?qs.map(q=>`<button type="button" class="card q ${q.inv?(q.inv.paid?'paid':'invoiced'):q.status}" data-id="${q.id}">
+   <span><b>#${q.no} ${esc(q.title||'Untitled job')}</b><span class="mut">${esc(q.client||'No client yet')} · ${fmtDate(q.date)}</span></span>
+   <span style="text-align:right"><span class="amt">${money(totals(q).total+varTotals(q).total)}</span><br><span class="chip ${q.inv?(q.inv.paid?'accepted':'sent'):q.status}">${q.inv?(q.inv.paid?'paid':'invoiced'):q.status}</span></span>
+ </button>`).join(''):`<div class="empty">No quotes yet. Tap <b>+ New quote</b> to start one.</div>`}
+ `;
+ document.querySelectorAll('.q').forEach(b=>b.addEventListener('click',()=>go('edit',b.dataset.id)));
+}
+
+function itemHTML(i){
+ const kinds={labour:'Labour',material:'Material',other:'Other'};
+ if(i.kind==='labour'){const known=rates().some(r=>r.id===i.who);return `<div class="item" data-id="${i.id}">
+  <div class="kind">Labour</div>
+  <div class="top"><input aria-label="Description" data-f="desc" value="${esc(i.desc)}" placeholder="e.g. Carpenter, build deck"><button type="button" class="x" data-del aria-label="Remove line">✕</button></div>
+  <label>Who</label><select data-who aria-label="Who is doing the work">${rates().map(r=>`<option value="${esc(r.id)}" ${r.id===i.who?'selected':''}>${esc(r.name)} · ${money(r.rate)}/hr</option>`).join('')}<option value="" ${known?'':'selected'}>Other rate (type it in)</option></select>
+  <div class="grid2">
+   <div><label>Hours</label><div class="step"><button type="button" data-step="-1" aria-label="One hour less">−</button><input inputmode="decimal" data-f="qty" value="${esc(i.qty)}" aria-label="Hours"><button type="button" data-step="1" aria-label="One hour more">+</button></div></div>
+   <div><label>Rate $/hr</label><input inputmode="decimal" data-f="price" value="${esc(i.price)}"></div>
+  </div>
+  <div class="line" data-line>${money(num(i.qty)*num(i.price))}</div>
+ </div>`}
+ return `<div class="item" data-id="${i.id}">
+  <div class="kind">${kinds[i.kind]}</div>
+  <div class="top"><input aria-label="Description" data-f="desc" value="${esc(i.desc)}" placeholder="Description"><button type="button" class="x" data-del aria-label="Remove line">✕</button></div>
+  <div class="grid3">
+   <div><label>${i.kind==='labour'?'Hours':'Qty'}</label><input inputmode="decimal" data-f="qty" value="${esc(i.qty)}"></div>
+   <div class="adv"><label>Unit</label><input data-f="unit" value="${esc(i.unit)}"></div>
+   <div><label>${i.kind==='labour'?'Rate $':'Price $'}</label><input inputmode="decimal" data-f="price" value="${esc(i.price)}"></div>
+  </div>
+  <div class="line" data-line>${money(num(i.qty)*num(i.price))}</div>
+ </div>`;
+}
+function totHTML(q){const t=totals(q);return `
+ <div class="tot"><span>Labour</span><span>${money(t.lab)}</span></div>
+ <div class="tot"><span>Materials</span><span>${money(t.mat)}</span></div>
+ <div class="tot"><span>Material markup (${num(q.markup??S.settings.markup)}%)</span><span>${money(t.mk)}</span></div>
+ ${t.oth?`<div class="tot"><span>Other</span><span>${money(t.oth)}</span></div>`:''}
+ ${S.settings.gst?`<div class="tot"><span>GST 10%</span><span>${money(t.gst)}</span></div>`:''}
+ <div class="tot big"><span>Total${S.settings.gst?' inc GST':''}</span><span>${money(t.total)}</span></div>`}
+
+function rEdit(){
+ const q=cur;if(!q)return go('list');
+ $('#app').innerHTML=`
+ <div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" id="back">‹ Quotes</button><span class="mut">Quote #${q.no}</span></div>
+ <h2>Job</h2>
+ <label for="f-title">Job title</label><input id="f-title" data-q="title" value="${esc(q.title)}" placeholder="e.g. Merbau deck 6m x 4m">
+ <div class="grid2">
+  <div><label for="f-client">Client name</label><input id="f-client" data-q="client" value="${esc(q.client)}" autocomplete="off"></div>
+  <div><label for="f-cphone">Client phone</label><input id="f-cphone" data-q="cphone" type="tel" value="${esc(q.cphone)}"></div>
+ </div>
+ <label for="f-site">Site address</label><input id="f-site" data-q="site" value="${esc(q.site)}">
+ <div class="grid2 adv">
+  <div><label for="f-cemail">Client email</label><input id="f-cemail" data-q="cemail" type="email" value="${esc(q.cemail)}"></div>
+  <div><label for="f-date">Quote date</label><input id="f-date" data-q="date" type="date" value="${esc(q.date)}"></div>
+ </div>
+ <h2>Items</h2>
+ <button type="button" class="say" id="sayBtn">${ic('mic')}<b>Say or type the job</b><span>e.g. "20m paling fence 1.8 high, 2 chippies 2 days"</span></button>
+ <div id="items">${q.items.map(itemHTML).join('')||'<div class="empty" id="noitems">Add labour, materials, or use a calculator to work out materials for you.</div>'}</div>
+ <div class="adds">
+  <button type="button" class="go" id="addCalc">${ic('ruler')}<b>Calculator</b><span>Works out materials</span></button>
+  <button type="button" class="go" id="addLab">${ic('worker')}<b>Labour</b><span>Who, how long</span></button>
+  <button type="button" id="addMat">${ic('plank')}<b>Material</b><span>From your price list</span></button>
+  <button type="button" data-add="other" class="adv">${ic('plus')}<b>Other</b><span>Skip bin, hire</span></button>
+ </div>
+ <div class="adv"><label for="f-mk">Markup on materials for this quote (%)</label><input id="f-mk" inputmode="decimal" data-q="markup" value="${esc(q.markup??S.settings.markup)}" style="max-width:140px"></div>
+ <label for="f-notes">Notes for the client (inclusions, exclusions)</label><textarea id="f-notes" data-q="notes">${esc(q.notes)}</textarea>
+ <h2>Site photos</h2>
+ <p class="mut" style="margin-top:0">Photos print on the quote. Up to 6.</p>
+ <div class="photos">${q.photos.map((ph,ix)=>`<div class="ph"><img src="${esc(ph)}" alt="Site photo ${ix+1}"><button type="button" class="x" data-rmph="${ix}" aria-label="Remove photo ${ix+1}">✕</button></div>`).join('')}</div>
+ ${q.photos.length<6?`<label class="btnlike" for="f-photo">${ic('camera')}Add photos</label><input id="f-photo" type="file" accept="image/*" multiple class="vh">`:''}
+ <h2>Variations</h2>
+ <p class="mut" style="margin-top:0">Extra work after the quote. Get the client to sign before you start it.</p>
+ <div id="vars">${q.variations.map((v,ix)=>`<div class="item" data-vid="${v.id}">
+  <div class="kind">Variation ${ix+1} ${v.sig?`<span class="chip accepted">signed ${fmtDate(v.date)}</span>`:'<span class="chip">not signed</span>'}</div>
+  <div class="top"><input aria-label="What is the extra work" data-v="desc" value="${esc(v.desc)}" placeholder="What's the extra work?" ${v.sig?'disabled':''}><button type="button" class="x" data-delv aria-label="Remove variation">✕</button></div>
+  <label>Price $ (ex GST)</label><input inputmode="decimal" data-v="amount" value="${esc(v.amount)}" ${v.sig?'disabled':''}>
+  <div class="row" style="margin-top:8px">${v.sig?`<img class="sigimg" src="${esc(v.sig)}" alt="Signature of ${esc(v.name)}"><span class="mut">${esc(v.name)}</span>`:`<button type="button" class="go" data-signv>${ic('pen')}Client signs</button>`}<button type="button" data-pdfv>PDF</button></div>
+ </div>`).join('')}</div>
+ <button type="button" id="addVar">+ Add variation</button>
+ <label for="f-status">Status</label>
+ <select id="f-status" data-q="status">${['draft','sent','accepted','declined'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select>
+ <button type="button" id="tsave" style="width:100%;margin-top:14px">${ic('star')}Save this job as a template</button>
+ <h2>Totals</h2><div class="card" id="tots">${totHTML(q)}</div>
+ <div class="sticky">
+  <div class="tot" style="font-weight:800;font-size:18px"><span>Total</span><span id="stot">${money(totals(q).total)}</span></div>
+  <div class="row" style="margin-top:6px">
+   <button type="button" class="go" id="prev" style="flex:2">View & send quote</button>
+   <button type="button" id="dup" style="flex:1">Copy</button>
+   <button type="button" id="del" style="flex:1;color:var(--bad)">Delete</button>
+  </div>
+ </div>`;
+ const app=$('#app');
+ $('#back').addEventListener('click',()=>go('list'));
+ app.querySelectorAll('[data-q]').forEach(el=>el.addEventListener('input',()=>{q[el.dataset.q]=el.dataset.q==='markup'?num(el.value):el.value;save();(($('#tots').innerHTML=totHTML(q)),($('#stot').textContent=money(totals(q).total)))}));
+ $('#items').addEventListener('input',e=>{
+  const box=e.target.closest('.item'),f=e.target.dataset.f;if(!box||!f)return;
+  const it=q.items.find(i=>i.id===box.dataset.id);it[f]=e.target.value;save();
+  box.querySelector('[data-line]').textContent=money(num(it.qty)*num(it.price));(($('#tots').innerHTML=totHTML(q)),($('#stot').textContent=money(totals(q).total)));
+ });
+ $('#items').addEventListener('click',e=>{
+  const st=e.target.closest('[data-step]');
+  if(st){const box=st.closest('.item');const it=q.items.find(i=>i.id===box.dataset.id);it.qty=Math.max(0,num(it.qty)+num(st.dataset.step));box.querySelector('[data-f=qty]').value=it.qty;save();box.querySelector('[data-line]').textContent=money(num(it.qty)*num(it.price));$('#tots').innerHTML=totHTML(q);$('#stot').textContent=money(totals(q).total);return}
+  if(!e.target.closest('[data-del]'))return;const box=e.target.closest('.item');
+  q.items=q.items.filter(i=>i.id!==box.dataset.id);save();rEdit();
+ });
+ app.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.add;
+  const it={id:uid(),kind:k,desc:k==='labour'?'Labour':'',qty:k==='labour'?8:1,unit:k==='labour'?'hrs':(k==='material'?'each':'job'),price:k==='labour'?S.settings.rate:0};
+  addItems(q,[it]);
+ }));
+ $('#addCalc').addEventListener('click',()=>openCalc(q));
+ $('#addLab').addEventListener('click',()=>labourSheet(q));
+ $('#addMat').addEventListener('click',()=>matSheet(q));
+ $('#tsave').addEventListener('click',()=>{if(!q.items.length){toast('Add some items first');return}S.templates.unshift({id:uid(),title:q.title||'Saved job',notes:q.notes,markup:q.markup,items:q.items.map(i=>({...i}))});save();toast('Saved. Find it under + New quote')});
+ $('#sayBtn').addEventListener('click',()=>saySheet(q));
+ $('#items').addEventListener('change',e=>{
+  if(!e.target.matches('[data-who]'))return;const box=e.target.closest('.item');const it=q.items.find(i=>i.id===box.dataset.id);
+  const r=rates().find(r=>r.id===e.target.value);const was=rates().find(x=>x.id===it.who);if(r&&was&&it.desc.startsWith(was.name)){it.desc=r.name+it.desc.slice(was.name.length);box.querySelector('[data-f=desc]').value=it.desc}it.who=e.target.value;
+  if(r){it.price=r.rate;box.querySelector('[data-f=price]').value=r.rate}else box.querySelector('[data-f=price]').focus();
+  save();box.querySelector('[data-line]').textContent=money(num(it.qty)*num(it.price));$('#tots').innerHTML=totHTML(q);$('#stot').textContent=money(totals(q).total);
+ });
+ const fp=$('#f-photo');fp&&fp.addEventListener('change',async e=>{
+  const files=[...e.target.files].slice(0,6-q.photos.length);
+  for(const f of files){try{q.photos.push(await shrink(f,900,0.6))}catch(err){}}
+  save();toast(files.length+' photo'+(files.length===1?'':'s')+' added');rEdit();
+ });
+ app.querySelectorAll('[data-rmph]').forEach(b=>b.addEventListener('click',()=>{q.photos.splice(+b.dataset.rmph,1);save();rEdit()}));
+ $('#addVar').addEventListener('click',()=>{q.variations.push({id:uid(),desc:'',amount:0,date:'',sig:'',name:''});save();rEdit();const l=document.querySelector('#vars .item:last-child input');l&&l.focus()});
+ $('#vars').addEventListener('input',e=>{const box=e.target.closest('[data-vid]'),f=e.target.dataset.v;if(!box||!f)return;const v=q.variations.find(x=>x.id===box.dataset.vid);v[f]=f==='amount'?num(e.target.value):e.target.value;save()});
+ $('#vars').addEventListener('click',e=>{
+  const box=e.target.closest('[data-vid]');if(!box)return;const v=q.variations.find(x=>x.id===box.dataset.vid);
+  if(e.target.closest('[data-delv]')){q.variations=q.variations.filter(x=>x!==v);save();rEdit()}
+  else if(e.target.closest('[data-signv]')){if(!v.desc){toast('Add what the extra work is first');return}signSheet(`Variation: ${v.desc}`,`${money(num(v.amount)*(S.settings.gst?1.1:1))}${S.settings.gst?' inc GST':''}. By signing, the client agrees to this extra work and price.`,(img,name)=>{v.sig=img;v.name=name;v.date=today();save();rEdit();toast('Variation signed')})}
+  else if(e.target.closest('[data-pdfv]')){printDoc(varDoc(q,v),`Variation ${q.no}-${q.variations.indexOf(v)+1}`)}
+ });
+ $('#prev').addEventListener('click',()=>go('preview',q.id));
+ $('#dup').addEventListener('click',()=>{const c=JSON.parse(JSON.stringify(q));c.id=uid();c.no=S.settings.next++;c.status='draft';c.date=today();c.title=(q.title||'Job')+' (copy)';c.items.forEach(i=>i.id=uid());delete c.sig;delete c.sigName;delete c.sigDate;delete c.inv;c.variations=[];S.quotes.unshift(c);save();toast('Copied as #'+c.no);go('edit',c.id)});
+ let armed=false;
+ $('#del').addEventListener('click',e=>{
+  if(!armed){armed=true;e.target.textContent='Tap to confirm';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Delete'},3000);return}
+  S.quotes=S.quotes.filter(x=>x.id!==q.id);save();toast('Quote deleted');go('list');
+ });
+}
+function addItems(q,its){q.items.push(...its);save();if(view==='edit'){rEdit();const last=document.querySelector('#items .item:last-child');last&&last.scrollIntoView({block:'center'})}}
+
+function shrink(file,max,qual){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const img=new Image();img.onerror=rej;img.onload=()=>{const sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qual))};img.src=r.result};r.readAsDataURL(file)})}
+function printDoc(html,title){$('#doc').innerHTML=html;const old=document.title;document.title=title;window.print();setTimeout(()=>document.title=old,1000)}
+function signSheet(title,text,done){
+ $('#calcBody').oninput=null;$('#calcBody').onchange=null;
+ $('#calcTitle').textContent='Client signature';
+ $('#calcBody').innerHTML=`<p style="margin:10px 0 4px"><b>${esc(title)}</b></p><p class="mut" style="margin:0">${esc(text)}</p>
+ <label for="sg-name">Client name</label><input id="sg-name" autocomplete="off">
+ <label>Sign below with your finger</label><canvas id="pad" class="pad"></canvas>
+ <div class="row" style="margin-top:10px"><button type="button" id="sg-clear">Clear</button><button type="button" class="go" id="sg-ok" style="flex:1">Accept and sign</button></div>`;
+ dlg.showModal();
+ const c=$('#pad'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;
+ const x=c.getContext('2d');x.scale(dpr,dpr);x.lineWidth=2.5;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';
+ let drawing=false,inked=false,last=null;
+ const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ c.addEventListener('pointerdown',e=>{drawing=true;last=pt(e);c.setPointerCapture(e.pointerId);e.preventDefault()});
+ c.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p;inked=true});
+ const end=()=>drawing=false;c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+ $('#sg-clear').addEventListener('click',()=>{x.clearRect(0,0,w,h);inked=false});
+ $('#sg-ok').addEventListener('click',()=>{
+  const name=$('#sg-name').value.trim();
+  if(!name){toast('Add the client name');$('#sg-name').focus();return}
+  if(!inked){toast('Please sign in the box');return}
+  const o=document.createElement('canvas');o.width=w;o.height=h;const ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,w,h);ox.drawImage(c,0,0,w,h);
+  dlg.close();done(o.toDataURL('image/jpeg',0.7),name);
+ });
+}
+
+const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,a:1,an:1};
+function parseJob(text){
+ let t=' '+text.toLowerCase().replace(/[’']/g,'').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty)\b/g,m=>NUMW[m]).replace(/(\d),(\d)/g,'$1.$2')+' ';
+ t=t.replace(/(\d)\s*(?:metres?|meters?|mtrs?|m)\b/g,'$1m');
+ const segs=t.split(/,|\.(?!\d)|;|\band\b|\bplus\b|\bthen\b|\balso\b/).map(x=>x.trim()).filter(Boolean);
+ const out=[];const N='(\\d+(?:\\.\\d+)?)';
+ const dims=x=>{const m=x.match(new RegExp(N+'m?\\s*(?:x|by|\\*)\\s*'+N));return m?[+m[1],+m[2]]:null};
+ const first=x=>{const m=x.match(new RegExp(N+'m\\b'))||x.match(new RegExp(N));return m?+m[1]:null};
+ const high=x=>{const m=x.match(new RegExp(N+'m?\\s*(?:high|tall|height)'))||x.match(new RegExp('(?:high|tall|height)\\s*(?:of\\s*)?'+N));return m?+m[1]:null};
+ const calc=(k,over,label)=>{const r=runCalc(k,over);out.push({label,items:r.items})};
+ for(const x of segs){
+  const w=x.match(new RegExp(N+'\\s*(chipp(?:y|ies)|carpenters?|apprentices?|appies?|labou?rers?|guys|blokes|men|workers?)'));
+  const dur=x.match(new RegExp(N+'\\s*(days?|hours?|hrs?|weeks?)'));const half=/half (?:a )?day/.test(x);
+  const ww=(x.match(/chipp\w*|carpent\w*|apprentic\w*|appie\w*|labou?rer\w*/)||[''])[0];
+  if(w||(ww&&dur)||(dur&&!/deck|fenc|wall|fram|skirt|clad|pergola|stair|step|door/.test(x))){
+   const n=w?+w[1]:1,word=w?w[2]:ww;
+   const find=s2=>rates().find(r=>r.name.toLowerCase().includes(s2));
+   const r=(/app/.test(word)&&find('appr'))||(/lab/.test(word)&&find('labour'))||(/chip|carp/.test(word)&&(find('carp')||find('chip')))||rates()[0];
+   const hpd=num(S.settings.hpd)||8;let hrs=hpd,lab2='1 day';
+   if(half){hrs=hpd/2;lab2='half day'}
+   else if(dur){const v=+dur[1],u=dur[2];if(/day/.test(u)){hrs=v*hpd;lab2=v+' day'+(v>1?'s':'')}else if(/week/.test(u)){hrs=v*hpd*5;lab2=v+' week'+(v>1?'s':'')}else{hrs=v;lab2=v+' hrs'}}
+   out.push({label:`${n} × ${r.name}, ${lab2}`,items:[{id:uid(),kind:'labour',desc:`${r.name} x ${n}, ${lab2}`,qty:n*hrs,unit:'hrs',price:r.rate,who:r.id}]});
+   continue;
+  }
+  if(/deck/.test(x)){const d=dims(x);if(d){calc('deck',{len:d[0],wid:d[1]},`Deck ${d[0]}m x ${d[1]}m`);continue}}
+  if(/pergola/.test(x)){const d=dims(x);if(d){calc('pergola',{len:d[0],wid:d[1]},`Pergola ${d[0]}m x ${d[1]}m`);continue}}
+  if(/fenc|paling/.test(x)){const h=high(x);const x2=h?x.replace(new RegExp(String(h).replace('.','\\.')+'m?\\s*(high|tall)'),''):x;const l=first(x2);if(l){const o={len:l};if(h)o.hgt=h;calc('fence',o,`Paling fence ${l}m${h?', '+h+'m high':''}`);continue}}
+  if(/clad|weatherboard/.test(x)){const d=dims(x);if(d){calc('clad',{len:d[0],hgt:d[1]},`Cladding ${d[0]}m x ${d[1]}m`);continue}}
+  if(/wall|fram/.test(x)){const h=high(x);const l=first(h?x.replace(new RegExp(String(h).replace('.','\\.')+'m?\\s*(high|tall)'),''):x);if(l){const o={len:l};if(h)o.hgt=h;calc('frame',o,`Wall framing ${l}m${h?', '+h+'m high':''}`);continue}}
+  if(/skirt|architrave|trim/.test(x)){const l=first(x);if(l){calc('trim',{lm:l},`Skirting / trim ${l}m`);continue}}
+  if(/stair|step/.test(x)){const mm=x.match(/(\d{3,4})\s*mm/);const st=x.match(new RegExp(N+'\\s*(?:steps?|risers?|stairs?)'));
+   if(mm||st){const rise=mm?+mm[1]:Math.round(+st[1]*180);calc('stairs',{rise},`Stairs, ${rise}mm rise`);continue}}
+  if(/door/.test(x)){const m=x.match(new RegExp(N+'\\s*(?:\\w+\\s)?doors?'));if(m){calc('doors',{n:+m[1]},`Hang ${m[1]} doors`);continue}}
+  out.push({label:'Not sure what this is: "'+x+'"',items:[],miss:true});
+ }
+ return out;
+}
+function saySheet(q){
+ $('#calcBody').oninput=null;$('#calcBody').onchange=null;
+ $('#calcTitle').textContent='Say or type the job';
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ $('#calcBody').innerHTML=`<p class="mut" style="margin:10px 0 0">Talk like you would to a mate. Use commas or "and" between jobs.</p>
+ <textarea id="sayT" placeholder="6 by 4 deck, 20m paling fence 1.8 high, 2 chippies 3 days and an apprentice 3 days"></textarea>
+ ${SR?'<button type="button" id="mic" style="width:100%;margin-top:8px">'+ic('mic')+'Tap and talk</button>':'<p class="mut" style="margin:6px 0 0">Tip: tap the 🎤 on your keyboard to talk instead of typing.</p>'}
+ <div class="chips" style="margin-top:10px">${['6 by 4 deck','20m paling fence 1.8 high','2 chippies 3 days','45m skirting','4 doors'].map(e=>`<button type="button" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+ <div class="out" id="sayOut"><div><span>What I understood will show here</span></div></div>
+ <button type="button" class="go" id="sayAdd" style="width:100%;margin-top:12px">Add to quote</button>`;
+ let parsed=[];
+ const upd=()=>{const v=$('#sayT').value.trim();parsed=v?parseJob(v):[];
+  $('#sayOut').innerHTML=parsed.length?parsed.map(p=>`<div${p.miss?' style="color:var(--bad)"':''}><span>${p.miss?'⚠️ ':'✓ '}${esc(p.label)}</span><b>${p.items.length?money(p.items.reduce((a,i)=>a+num(i.qty)*num(i.price),0)):''}</b></div>`).join(''):'<div><span>What I understood will show here</span></div>'};
+ $('#sayT').addEventListener('input',upd);
+ $('#calcBody').querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{const t=$('#sayT');t.value=(t.value.trim()?t.value.trim()+', ':'')+b.dataset.ex;upd()}));
+ const mic=$('#mic');
+ if(mic){let rec=null;mic.addEventListener('click',()=>{
+  if(rec){rec.stop();return}
+  try{rec=new SR();rec.lang='en-AU';rec.interimResults=false;
+   rec.onresult=e=>{const t=$('#sayT');t.value=(t.value.trim()?t.value.trim()+', ':'')+[...e.results].map(r=>r[0].transcript).join(' ');upd()};
+   rec.onend=()=>{rec=null;mic.innerHTML=ic('mic')+'Tap and talk'};rec.onerror=()=>{toast('Mic not available. Use the keyboard 🎤 instead')};
+   rec.start();mic.textContent='● Listening… tap to stop'}catch(e){rec=null;toast('Mic not available. Use the keyboard 🎤 instead')}
+ })}
+ $('#sayAdd').addEventListener('click',()=>{const its=parsed.flatMap(p=>p.items);if(!its.length){toast('Type the job first');return}dlg.close();addItems(q,its);toast(its.length+' lines added')});
+ dlg.showModal();setTimeout(()=>$('#sayT').focus(),50);
+}
+function matSheet(q){
+ $('#calcBody').oninput=null;$('#calcBody').onchange=null;
+ $('#calcTitle').textContent='Add material';
+ let qty=1;
+ $('#calcBody').innerHTML=`<label for="ms">Search your price list</label><input id="ms" type="search" placeholder="e.g. decking, screws" autocomplete="off">
+ <label for="mq">How many?</label><div class="step"><button type="button" data-q="-1" aria-label="One less">−</button><input id="mq" inputmode="decimal" value="1"><button type="button" data-q="1" aria-label="One more">+</button></div>
+ <div id="ml" class="mlist"></div>
+ <button type="button" id="mown" style="width:100%;margin-top:10px">Not in the list? Type my own</button>`;
+ const draw=()=>{const t=$('#ms').value.toLowerCase().trim();
+  const list=S.prices.filter(p=>!t||p.name.toLowerCase().includes(t));
+  $('#ml').innerHTML=list.length?list.map(p=>`<button type="button" data-k="${esc(p.k)}"><span>${esc(p.name)}</span><b>${money(p.price)}/${esc(p.unit)}</b></button>`).join(''):'<p class="mut">Nothing matches. Type your own below.</p>'};
+ $('#ms').addEventListener('input',draw);
+ $('#mq').addEventListener('input',e=>qty=num(e.target.value));
+ $('#calcBody').querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{qty=Math.max(0,num($('#mq').value)+num(b.dataset.q));$('#mq').value=qty}));
+ $('#ml').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const p=priceItem(b.dataset.k);dlg.close();addItems(q,[{id:uid(),kind:'material',desc:p.name,qty:qty||1,unit:p.unit,price:p.price}]);toast('Added '+p.name)});
+ $('#mown').addEventListener('click',()=>{dlg.close();addItems(q,[{id:uid(),kind:'material',desc:'',qty:qty||1,unit:'each',price:0}]);const l=document.querySelector('#items .item:last-child input');l&&l.focus()});
+ draw();dlg.showModal();
+}
+function labourSheet(q){
+ $('#calcBody').oninput=null;$('#calcBody').onchange=null;
+ $('#calcTitle').textContent='Add labour';
+ const n={};rates().forEach((r,ix)=>n[r.id]=ix===0?1:0);
+ let hrs=num(S.settings.hpd)||8;
+ const hpd=num(S.settings.hpd)||8;
+ const times=[['Half day',hpd/2],['1 day',hpd],['2 days',hpd*2],['3 days',hpd*3],['1 week',hpd*5]];
+ $('#calcBody').innerHTML=`<p class="mut" style="margin-top:10px"><b>1.</b> How many of each worker?</p>
+ <div id="lw">${rates().map(r=>`<div class="wk"><div><b>${esc(r.name)}</b><br><span class="mut">${money(r.rate)}/hr</span></div><div class="step"><button type="button" data-w="${esc(r.id)}" data-d="-1" aria-label="One less ${esc(r.name)}">−</button><output data-n="${esc(r.id)}">${n[r.id]}</output><button type="button" data-w="${esc(r.id)}" data-d="1" aria-label="One more ${esc(r.name)}">+</button></div></div>`).join('')}</div>
+ <p class="mut"><b>2.</b> How long?</p>
+ <div class="chips">${times.map(([l,h])=>`<button type="button" data-h="${h}">${l}</button>`).join('')}</div>
+ <label for="lh">Or type the hours each</label><input id="lh" inputmode="decimal" value="${hrs}">
+ <label for="ld">What for? (optional)</label><input id="ld" placeholder="e.g. Build deck">
+ <div class="out" id="lout"></div>
+ <button type="button" class="go" id="ladd" style="width:100%;margin-top:12px">Add to quote</button>
+ <p class="mut">Change the rates in <b>My prices</b>.</p>`;
+ const label=h=>{const d=h/hpd;return Number.isInteger(d)&&d>=1?`${d} day${d>1?'s':''}`:`${h} hrs`};
+ const upd=()=>{
+  document.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',num(b.dataset.h)===hrs));
+  const parts=rates().filter(r=>n[r.id]>0);
+  const tot=parts.reduce((a,r)=>a+n[r.id]*hrs*r.rate,0);
+  $('#lout').innerHTML=parts.length?parts.map(r=>`<div><span>${n[r.id]} × ${esc(r.name)}, ${label(hrs)}</span><b>${money(n[r.id]*hrs*r.rate)}</b></div>`).join('')+`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><span>Labour total</span><b>${money(tot)}</b></div>`:'<div><span>Pick at least one worker above</span></div>';
+ };
+ $('#lw').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const id=b.dataset.w;n[id]=Math.max(0,n[id]+num(b.dataset.d));document.querySelector(`[data-n="${CSS.escape(id)}"]`).textContent=n[id];upd()});
+ $('#calcBody').querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{hrs=num(b.dataset.h);$('#lh').value=hrs;upd()}));
+ $('#lh').addEventListener('input',e=>{hrs=num(e.target.value);upd()});
+ $('#ladd').addEventListener('click',()=>{
+  const parts=rates().filter(r=>n[r.id]>0);if(!parts.length||!hrs){toast('Pick a worker and how long');return}
+  const what=$('#ld').value.trim();
+  const its=parts.map(r=>({id:uid(),kind:'labour',desc:`${r.name} x ${n[r.id]}, ${label(hrs)}${what?' · '+what:''}`,qty:n[r.id]*hrs,unit:'hrs',price:r.rate,who:r.id}));
+  dlg.close();addItems(q,its);toast('Labour added');
+ });
+ upd();dlg.showModal();
+}
+
+/* ---------- calculators ---------- */
+const CALC_IC={deck:'deck',frame:'frame',fence:'fence',pergola:'pergola',stairs:'stairs',clad:'clad',doors:'door',trim:'trim'};
+const CALCS={
+ deck:{name:'Decking',sub:'Boards, joists, screws',fields:[['len','Deck length (m)',6],['wid','Deck width (m)',4],['bw','Board width (mm)',90],['gap','Gap (mm)',5],['js','Joist spacing (mm)',450],['waste','Waste (%)',10],['hrs','Labour hours per m²',1.8]],
+  calc(v){
+   const rows=Math.ceil(v.wid*1000/(v.bw+v.gap));
+   const boardLm=Math.ceil(rows*v.len*(1+v.waste/100));
+   const joists=Math.ceil(v.len*1000/v.js)+1;
+   const joistLm=Math.ceil(joists*v.wid);
+   const screws=rows*joists*2;const boxes=Math.max(1,Math.ceil(screws/500));
+   const area=v.len*v.wid;const hrs=Math.round(area*v.hrs*2)/2;
+   return{show:[['Area',area.toFixed(1)+' m²'],['Board rows',rows],['Decking',boardLm+' lm'],['Joists',joists+' @ '+v.wid+'m = '+joistLm+' lm'],['Screws',screws+' ('+boxes+' box)'],['Labour',hrs+' hrs']],
+    items:[mat('deckBoard',boardLm),mat('joist',joistLm),mat('deckScrew',boxes),lab(`Labour, build ${v.len}m x ${v.wid}m deck`,hrs)]}
+  }},
+ frame:{name:'Wall framing',sub:'Studs, plates, noggins',fields:[['len','Wall length (m)',6],['hgt','Wall height (m)',2.4],['sp','Stud spacing (mm)',450],['open','Number of openings',1],['waste','Waste (%)',10],['hrs','Labour hours per m of wall',1.5]],
+  calc(v){
+   const studs=Math.ceil(v.len*1000/v.sp)+1+v.open*2;
+   const studLm=studs*v.hgt;const plateLm=v.len*3;const nogLm=v.len;
+   const total=Math.ceil((studLm+plateLm+nogLm)*(1+v.waste/100));
+   const hrs=Math.round(v.len*v.hrs*2)/2;
+   return{show:[['Studs',studs+' @ '+v.hgt+'m'],['Plates (bottom + double top)',plateLm.toFixed(1)+' lm'],['Noggins',nogLm.toFixed(1)+' lm'],['Total 90x45 inc waste',total+' lm'],['Labour',hrs+' hrs']],
+    items:[mat('stud',total),mat('nails',1),lab(`Labour, frame ${v.len}m wall`,hrs)]}
+  }},
+ fence:{name:'Paling fence',sub:'Posts, rails, palings',fields:[['len','Fence length (m)',20],['hgt','Height (m)',1.8],['bay','Post spacing (m)',2.4],['ppm','Palings per metre',10],['hrs','Labour hours per m',0.8]],
+  calc(v){
+   const bays=Math.ceil(v.len/v.bay);const posts=bays+1;const rails=v.hgt>1.5?3:2;
+   const railLm=Math.ceil(rails*v.len*1.05);const pal=Math.ceil(v.len*v.ppm*1.05);const bags=posts*2;
+   const hrs=Math.round(v.len*v.hrs*2)/2;
+   return{show:[['Bays',bays],['Posts',posts],['Rails ('+rails+' per bay)',railLm+' lm'],['Palings',pal],['Concrete bags',bags],['Labour',hrs+' hrs']],
+    items:[mat('post',posts),mat('rail',railLm),mat('paling',pal),mat('concrete',bags),mat('nails',1),lab(`Labour, build ${v.len}m paling fence`,hrs)]}
+  }},
+ pergola:{name:'Pergola',sub:'Posts, beams, rafters',fields:[['len','Length (m)',4.8],['wid','Width / projection (m)',3.6],['ps','Max post spacing (m)',3],['rs','Rafter spacing (mm)',600],['hrs','Labour hours per m²',2.5]],
+  calc(v){
+   const perSide=Math.ceil(v.len/v.ps)+1;const posts=perSide*2;const beamLm=Math.ceil(v.len*2*1.05);
+   const rafters=Math.ceil(v.len*1000/v.rs)+1;const rafterLm=Math.ceil(rafters*(v.wid+0.3));
+   const area=v.len*v.wid;const hrs=Math.round(area*v.hrs*2)/2;
+   return{show:[['Area',area.toFixed(1)+' m²'],['Posts',posts],['Beams',beamLm+' lm'],['Rafters',rafters+' = '+rafterLm+' lm'],['Concrete bags',posts*2],['Labour',hrs+' hrs']],
+    items:[mat('pPost',posts),mat('pBeam',beamLm),mat('bearer',rafterLm),mat('pBracket',posts),mat('concrete',posts*2),mat('nails',1),lab(`Labour, build ${v.len}m x ${v.wid}m pergola`,hrs)]}
+  }},
+ stairs:{name:'Stairs',sub:'Stringers, treads',fields:[['rise','Total rise (mm)',900],['wid','Stair width (m)',1.2],['going','Going per step (mm)',250],['hrs','Labour hours per step',1]],
+  calc(v){
+   const risers=Math.max(1,Math.ceil(v.rise/190));const rh=v.rise/risers;const treads=Math.max(1,risers-1);
+   const run=treads*v.going;const strLen=Math.sqrt(v.rise**2+run**2)/1000+0.3;const strings=v.wid>1.2?3:2;
+   const strLm=+(strLen*strings).toFixed(1);const treadLm=+(treads*v.wid).toFixed(1);const hrs=Math.round((3+risers*v.hrs)*2)/2;
+   return{show:[['Risers',risers+' @ '+rh.toFixed(0)+' mm'],['Treads',treads],['Stringers',strings+' x '+strLen.toFixed(2)+' m'],['Labour',hrs+' hrs']],
+    items:[mat('stringer',strLm),mat('tread',treadLm),mat('nails',1),lab(`Labour, build ${risers}-riser stairs`,hrs)]}
+  }},
+ clad:{name:'Cladding',sub:'Boards, nails',fields:[['len','Wall length (m)',8],['hgt','Wall height (m)',2.7],['open','Windows/doors area (m²)',4],['cover','Board cover (mm)',150],['waste','Waste (%)',10],['hrs','Labour hours per m²',0.8]],
+  calc(v){
+   const area=Math.max(0,v.len*v.hgt-v.open);const lm=Math.ceil(area/(v.cover/1000)*(1+v.waste/100));const boxes=Math.max(1,Math.ceil(area/25));
+   const hrs=Math.round(area*v.hrs*2)/2;
+   return{show:[['Area to clad',area.toFixed(1)+' m²'],['Cladding',lm+' lm'],['Nail boxes',boxes],['Labour',hrs+' hrs']],
+    items:[mat('clad',lm),mat('cladNails',boxes),lab(`Labour, clad ${area.toFixed(1)} m² of wall`,hrs)]}
+  }},
+ doors:{name:'Hang doors',sub:'Doors, hardware, labour',fields:[['n','Number of doors',4],['hrs','Labour hours per door',2.5]],
+  calc(v){
+   const hrs=Math.round(v.n*v.hrs*2)/2;
+   return{show:[['Doors',v.n],['Hardware sets',v.n],['Labour',hrs+' hrs']],
+    items:[mat('door',v.n),mat('doorHw',v.n),lab(`Labour, hang ${v.n} doors`,hrs)]}
+  }},
+ trim:{name:'Skirting / trims',sub:'Lineal metres + lengths',fields:[['lm','Total run (m)',45],['stock','Stock length (m)',5.4],['waste','Waste (%)',10],['hrs','Labour hours per 10 m',1.5]],
+  calc(v){
+   const need=v.lm*(1+v.waste/100);const lengths=Math.ceil(need/v.stock);const buyLm=+(lengths*v.stock).toFixed(1);
+   const hrs=Math.round(v.lm/10*v.hrs*2)/2;
+   return{show:[['Needed inc waste',need.toFixed(1)+' lm'],['Lengths to buy',lengths+' x '+v.stock+'m'],['Total to buy',buyLm+' lm'],['Labour',hrs+' hrs']],
+    items:[mat('skirting',buyLm),lab(`Labour, fit ${v.lm}m skirting`,hrs)]}
+  }}
+};
+const ROLE={deckBoard:'Decking boards',joist:'Joists',deckScrew:'Screws',stud:'Framing timber',post:'Fence posts',rail:'Rails',paling:'Palings',concrete:'Concrete',skirting:'Skirting / trim',pPost:'Posts',pBeam:'Beams',bearer:'Rafters',pBracket:'Brackets',stringer:'Stringers',tread:'Treads',clad:'Cladding',cladNails:'Nails',door:'Doors',doorHw:'Door hardware'};
+function priceItem(k){return S.prices.find(p=>p.k===k)||DEFAULT_PRICES.find(p=>p.k===k)||{name:'Material',unit:'each',price:0}}
+function mat(k,qty){const p=priceItem(k);return{id:uid(),kind:'material',desc:p.name,qty,unit:p.unit,price:p.price,role:k}}
+function lab(desc,hrs){const r=rates()[0]||{id:'',rate:S.settings.rate};return{id:uid(),kind:'labour',desc,qty:hrs,unit:'hrs',price:r.rate,who:r.id}}
+const dlg=$('#calc');
+$('#calcClose').addEventListener('click',()=>dlg.close());
+function openCalc(q){
+ $('#calcBody').oninput=null;$('#calcBody').onchange=null;
+ $('#calcTitle').textContent='Calculators';
+ $('#calcBody').innerHTML=`<p class="mut">Pick a job type. It works out the materials and labour, using the prices in <b>My prices</b>.</p><div class="calcs">${Object.entries(CALCS).map(([k,c])=>`<button type="button" data-c="${k}">${ic(CALC_IC[k])}${c.name}<span>${c.sub}</span></button>`).join('')}</div>`;
+ $('#calcBody').querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>calcForm(q,b.dataset.c)));
+ dlg.showModal();
+}
+function runCalc(k,over){
+ const c=CALCS[k],mine=S.calcDefaults[k]||{},v={};
+ c.fields.forEach(([f,,d])=>v[f]=f in over?over[f]:(f in mine?mine[f]:d));
+ const res=c.calc(v),ch=mine._mats||{};
+ res.items.forEach(i=>{if(i.role&&ch[i.role]&&ch[i.role]!==i.role){const p=priceItem(ch[i.role]);Object.assign(i,{desc:p.name,unit:p.unit,price:p.price})}delete i.role});
+ return res;
+}
+function calcForm(q,k){
+ const c=CALCS[k];$('#calcTitle').textContent=c.name;
+ const mine=S.calcDefaults[k]||{};const vals={},choice={...(mine._mats||{})};
+ c.fields.forEach(([f,,d])=>vals[f]=f in mine?mine[f]:d);
+ const roles=[...new Set(c.calc(vals).items.filter(i=>i.role&&i.role!=='nails').map(i=>i.role))];
+ const opt=(role)=>S.prices.map(p=>`<option value="${esc(p.k)}" ${(choice[role]||role)===p.k?'selected':''}>${esc(p.name)} · ${money(p.price)}/${esc(p.unit)}</option>`).join('');
+ $('#calcBody').innerHTML=`<div class="grid2">${c.fields.map(([f,l])=>`<div><label for="c-${f}">${l}</label><input id="c-${f}" data-f="${f}" inputmode="decimal" value="${esc(vals[f])}"></div>`).join('')}</div>
+ ${roles.length?`<p class="mut" style="margin:14px 0 0"><b>Materials to use</b> (from My prices)</p>${roles.map(r=>`<label for="m-${r}">${esc(ROLE[r]||'Material')}</label><select id="m-${r}" data-m="${r}">${opt(r)}</select>`).join('')}`:''}
+ <div class="out" id="cout"></div>
+ <div class="row" style="margin-top:12px"><button type="button" id="cback">‹ Back</button><button type="button" class="go" id="cadd" style="flex:1">Add to quote</button></div>
+ <div class="row" style="margin-top:6px;justify-content:space-between"><span class="mut">Your numbers are saved for next time.</span><button type="button" id="creset" style="min-height:36px;font-size:14px">Reset</button></div>`;
+ const read=()=>{const v={};$('#calcBody').querySelectorAll('[data-f]').forEach(i=>v[i.dataset.f]=num(i.value));return v};
+ let res,v;
+ const upd=()=>{
+  v=read();$('#calcBody').querySelectorAll('[data-m]').forEach(sel=>choice[sel.dataset.m]=sel.value);
+  res=c.calc(v);
+  res.items.forEach(i=>{if(i.role&&choice[i.role]&&choice[i.role]!==i.role){const p=priceItem(choice[i.role]);Object.assign(i,{desc:p.name,unit:p.unit,price:p.price})}});
+  $('#cout').innerHTML=res.show.map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')+`<div style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px"><span>Adds to quote (before markup)</span><b>${money(res.items.reduce((s,i)=>s+i.qty*i.price,0))}</b></div>`};
+ $('#calcBody').oninput=upd;$('#calcBody').onchange=upd;upd();
+ $('#cback').addEventListener('click',()=>openCalc(q));
+ $('#creset').addEventListener('click',()=>{delete S.calcDefaults[k];save();calcForm(q,k);toast('Back to standard numbers')});
+ $('#cadd').addEventListener('click',()=>{S.calcDefaults[k]={...v,_mats:{...choice}};save();dlg.close();addItems(q,res.items.map(({role,...i})=>i));toast(res.items.length+' lines added')});
+}
+
+/* ---------- printable quote ---------- */
+function quoteDoc(q){
+ const s=S.settings,t=totals(q);
+ const rows=q.items.map(i=>{const cp=clientPrice(q,i);return `<tr><td>${esc(i.desc)}</td><td class="r">${esc(i.qty)} ${esc(i.unit)}</td><td class="r">${money(cp)}</td><td class="r">${money(cp*num(i.qty))}</td></tr>`}).join('');
+ return `<div class="pq" style="--b:${esc(S.settings.brand||'#f2b705')};--bi:${inkFor(S.settings.brand)}">
+ ${docHead(s,'QUOTE',`#${q.no}<br>Date: ${fmtDate(q.date)}<br>Valid until: ${fmtDate(addDays(q.date||today(),num(s.valid)||30))}`)}
+ <div class="to"><div><b>Prepared for</b><br>${esc(q.client||'-')}<br>${esc(q.cphone)}${q.cemail?'<br>'+esc(q.cemail):''}</div><div style="text-align:right"><b>Site</b><br>${esc(q.site||'-')}</div></div>
+ <h3 style="font-size:16px">${esc(q.title||'Job')}</h3>
+ <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No items</td></tr>'}</tbody></table>
+ <div class="totals"><div><span>Subtotal</span><span>${money(t.sub)}</span></div>${s.gst?`<div><span>GST 10%</span><span>${money(t.gst)}</span></div>`:''}<div class="g"><span>Total${s.gst?' inc GST':''}</span><span>${money(t.total)}</span></div></div>
+ ${num(s.deposit)?`<div class="dep"><span>Deposit to book in (${num(s.deposit)}%)</span><b>${money(depositDue(q))}</b></div>`:''}
+ ${q.notes?`<div class="terms"><b>Notes</b>\n${esc(q.notes)}</div>`:''}
+ ${photosDoc(q)}
+ ${payDoc(s)}
+ <div class="terms"><b>Terms</b>\n${esc(s.terms)}</div>
+ ${sigBlock(q.sig,q.sigName,q.sigDate,'Accepted by (client signature)')}
+ </div>`;
+}
+function photosDoc(q){return q.photos&&q.photos.length?`<div class="terms"><b>Site photos</b></div><div class="pph">${q.photos.map((p,i)=>`<img src="${esc(p)}" alt="Site photo ${i+1}">`).join('')}</div>`:''}
+function payDoc(s){const lines=[s.bank&&'Account name: '+s.bank,s.bsb&&'BSB: '+s.bsb,s.acct&&'Account: '+s.acct].filter(Boolean);
+ return lines.length||s.payLink?`<div class="terms"><b>How to pay</b>\n${esc(lines.join('   '))}${s.payLink?`\nPay by card: <a href="${esc(s.payLink)}">${esc(s.payLink)}</a>`:''}</div>`:''}
+function sigBlock(img,name,date,label){return img?`<div class="sign"><div><img src="${esc(img)}" alt="Client signature" style="height:60px;display:block"><span>${esc(label)}: ${esc(name)}</span></div><div><span style="font-size:15px">${fmtDate(date)}</span><br>Date</div></div>`:`<div class="sign"><div>${esc(label)}</div><div>Date</div></div>`}
+function docHead(s,title,metaHtml){return `<div class="hd"><div>${s.logo?`<img src="${esc(s.logo)}" alt="${esc(s.biz)} logo"><br>`:''}<b style="font-size:16px">${esc(s.biz||'Your Business Name')}</b><br>${s.abn?'ABN '+esc(s.abn)+'<br>':''}${esc(s.phone)}${s.phone&&s.email?' · ':''}${esc(s.email)}<br>${esc(s.addr)}</div><div class="meta"><h1>${title}</h1>${metaHtml}</div></div>`}
+function varDoc(q,v){const s=S.settings,a=num(v.amount),g=s.gst?a*0.1:0;const ix=q.variations.indexOf(v)+1;
+ return `<div class="pq" style="--b:${esc(S.settings.brand||'#f2b705')};--bi:${inkFor(S.settings.brand)}">${docHead(s,'VARIATION',`#${q.no}-${ix}<br>For quote #${q.no}<br>Date: ${fmtDate(v.date||today())}`)}
+ <div class="to"><div><b>Client</b><br>${esc(q.client||'-')}</div><div style="text-align:right"><b>Site</b><br>${esc(q.site||'-')}</div></div>
+ <h3 style="font-size:16px">${esc(q.title||'Job')}: extra work</h3>
+ <table><thead><tr><th>Description</th><th class="r">Amount</th></tr></thead><tbody><tr><td>${esc(v.desc)}</td><td class="r">${money(a)}</td></tr></tbody></table>
+ <div class="totals">${s.gst?`<div><span>GST 10%</span><span>${money(g)}</span></div>`:''}<div class="g"><span>Total${s.gst?' inc GST':''}</span><span>${money(a+g)}</span></div></div>
+ <div class="terms">By signing, the client agrees to this extra work and price, which will be added to the final invoice.</div>
+ ${sigBlock(v.sig,v.name,v.date,'Agreed by (client signature)')}</div>`}
+function invDoc(q){const s=S.settings,t=totals(q),vt=varTotals(q),inv=q.inv;
+ const rows=q.items.map(i=>{const cp=clientPrice(q,i);return `<tr><td>${esc(i.desc)}</td><td class="r">${esc(i.qty)} ${esc(i.unit)}</td><td class="r">${money(cp)}</td><td class="r">${money(cp*num(i.qty))}</td></tr>`}).join('')
+  +signedVars(q).map(v=>`<tr><td>Variation: ${esc(v.desc)}</td><td class="r">1</td><td class="r">${money(v.amount)}</td><td class="r">${money(v.amount)}</td></tr>`).join('');
+ const total=t.total+vt.total,paid=num(inv.paidDep),due=total-paid;
+ return `<div class="pq" style="--b:${esc(S.settings.brand||'#f2b705')};--bi:${inkFor(S.settings.brand)}">${docHead(s,inv.paid?'TAX INVOICE · PAID':'TAX INVOICE',`#INV-${q.no}<br>Date: ${fmtDate(inv.date)}<br>Due: ${fmtDate(inv.due)}`)}
+ <div class="to"><div><b>Bill to</b><br>${esc(q.client||'-')}<br>${esc(q.cphone)}${q.cemail?'<br>'+esc(q.cemail):''}</div><div style="text-align:right"><b>Site</b><br>${esc(q.site||'-')}</div></div>
+ <h3 style="font-size:16px">${esc(q.title||'Job')}</h3>
+ <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+ <div class="totals"><div><span>Subtotal</span><span>${money(t.sub+vt.sub)}</span></div>${s.gst?`<div><span>GST 10%</span><span>${money(t.gst+vt.gst)}</span></div>`:''}<div class="g"><span>Total${s.gst?' inc GST':''}</span><span>${money(total)}</span></div>${paid?`<div><span>Less deposit paid</span><span>-${money(paid)}</span></div>`:''}<div class="g"><span>${inv.paid?'Paid':'Amount due'}</span><span>${money(inv.paid?total:due)}</span></div></div>
+ ${payDoc(s)}
+ <div class="terms">Payment due by ${fmtDate(inv.due)}. Please use INV-${q.no} as the reference. Thanks for your business.</div></div>`}
+function shareText(q){const s=S.settings,t=totals(q);return `Hi ${q.client||''},\n\nThanks for having us out. Here's your quote #${q.no} for: ${q.title||'the job'}.\n\nTotal: ${money(t.total)}${s.gst?' inc GST':''}\nValid until ${fmtDate(addDays(q.date||today(),num(s.valid)||30))}.\n\nReply to this message to accept and we'll get you booked in.\n\n${s.biz}${s.phone?'\n'+s.phone:''}`}
+function rPreview(){
+ const q=cur;if(!q)return go('list');
+ $('#app').innerHTML=`
+ <div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" id="back">‹ Edit quote</button></div>
+ <div class="card" style="margin-top:14px"><b>Send it</b><p class="mut" style="margin:4px 0 10px">Tap <b>Save as PDF</b>, then tap the share icon to send it by text, email or WhatsApp.</p>
+ <div class="row"><button type="button" class="go" id="pdf" style="flex:1">${ic('file')}Save as PDF</button><button type="button" id="share" style="flex:1">${ic('send')}Send a text</button></div>
+ <div class="row" style="margin-top:8px"><button type="button" id="sent" style="flex:1">Mark as sent</button><button type="button" id="sign" style="flex:1;color:var(--ok)">${q.sig?ic('check')+'Signed':ic('pen')+'Client signs to accept'}</button></div>
+ <div class="row" style="margin-top:8px"><button type="button" id="inv" class="dark" style="flex:1">${ic('cash')}${q.inv?'Open invoice':'Turn into invoice'}</button></div></div>
+ <div id="preview">${quoteDoc(q)}</div>`;
+ $('#back').addEventListener('click',()=>go('edit',q.id));
+ $('#pdf').addEventListener('click',()=>printDoc(quoteDoc(q),`Quote ${q.no} ${q.client||''}`.trim()));
+ $('#share').addEventListener('click',async()=>{
+  const text=shareText(q);
+  if(navigator.share){try{await navigator.share({title:'Quote #'+q.no,text})}catch(e){}return}
+  if(q.cphone){location.href='sms:'+q.cphone.replace(/\s/g,'')+'?&body='+encodeURIComponent(text);return}
+  try{await navigator.clipboard.writeText(text);toast('Message copied')}catch(e){toast('Could not copy')}
+ });
+ $('#sent').addEventListener('click',()=>{q.status='sent';save();toast('Marked as sent')});
+ $('#sign').addEventListener('click',()=>{
+  if(q.sig){toast('Already signed by '+q.sigName);return}
+  signSheet(`Quote #${q.no}: ${q.title||'Job'}`,`Total ${money(totals(q).total)}${S.settings.gst?' inc GST':''}. By signing, the client accepts this quote and its terms.`,(img,name)=>{q.sig=img;q.sigName=name;q.sigDate=today();q.status='accepted';save();toast('Quote accepted. Job won 🎉');rPreview()});
+ });
+ $('#inv').addEventListener('click',()=>{
+  if(!q.inv){q.inv={date:today(),due:addDays(today(),num(S.settings.payDays)||7),paidDep:q.sig&&num(S.settings.deposit)?+depositDue(q).toFixed(2):0,paid:false};q.status='accepted';save()}
+  go('invoice',q.id);
+ });
+}
+function rInvoice(){
+ const q=cur;if(!q||!q.inv)return go('list');const inv=q.inv;
+ $('#app').innerHTML=`
+ <div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" id="back">‹ Quote</button><span class="mut">Invoice INV-${q.no}</span></div>
+ <div class="card" style="margin-top:14px">
+  <div class="grid2"><div><label for="i-date">Invoice date</label><input id="i-date" type="date" value="${esc(inv.date)}"></div><div><label for="i-due">Due date</label><input id="i-due" type="date" value="${esc(inv.due)}"></div></div>
+  <label for="i-dep">Deposit already paid ($)</label><input id="i-dep" inputmode="decimal" value="${esc(inv.paidDep)}">
+  <p class="mut" style="margin:8px 0 0">Signed variations are added automatically.</p>
+  <div class="row" style="margin-top:10px"><button type="button" class="go" id="ipdf" style="flex:1">Save as PDF</button><button type="button" id="ipaid" style="flex:1;color:var(--ok)">${inv.paid?'✓ Paid':'Mark as paid'}</button></div>
+ </div>
+ <div id="preview">${invDoc(q)}</div>`;
+ const re=()=>{save();$('#preview').innerHTML=invDoc(q)};
+ $('#back').addEventListener('click',()=>go('preview',q.id));
+ $('#i-date').addEventListener('input',e=>{inv.date=e.target.value;re()});
+ $('#i-due').addEventListener('input',e=>{inv.due=e.target.value;re()});
+ $('#i-dep').addEventListener('input',e=>{inv.paidDep=num(e.target.value);re()});
+ $('#ipdf').addEventListener('click',()=>printDoc(invDoc(q),`Invoice INV-${q.no} ${q.client||''}`.trim()));
+ $('#ipaid').addEventListener('click',()=>{inv.paid=!inv.paid;save();toast(inv.paid?'Marked as paid':'Marked as unpaid');rInvoice()});
+}
+
+/* ---------- prices ---------- */
+function rPrices(){
+ $('#app').innerHTML=`<h2>My prices</h2><p class="mut" style="margin-top:0">Your supplier prices (ex GST). Change anything, add your own items, or remove what you don't use.</p>
+ <button type="button" class="go" id="padd" style="width:100%">+ Add an item</button>
+ <div id="plist">${S.prices.map((p,ix)=>`<div class="item" data-ix="${ix}"><div class="top"><input aria-label="Item name" data-f="name" value="${esc(p.name)}"><button type="button" class="x" data-pdel aria-label="Remove ${esc(p.name)}">✕</button></div>
+ <div class="grid2"><div><label>Unit</label><input data-f="unit" value="${esc(p.unit)}"></div><div><label>Price $</label><input data-f="price" inputmode="decimal" value="${esc(p.price)}"></div></div></div>`).join('')}</div>
+ <h2>Labour rates</h2><p class="mut" style="margin-top:0">Hourly rates ex GST. The first one is used by the calculators.</p>
+ <div id="rlist">${rates().map((r,ix)=>`<div class="item" data-rix="${ix}"><div class="top"><input aria-label="Worker type" data-r="name" value="${esc(r.name)}"><button type="button" class="x" data-rdel aria-label="Remove ${esc(r.name)}">✕</button></div><label>$ per hour</label><input data-r="rate" inputmode="decimal" value="${esc(r.rate)}"></div>`).join('')}</div>
+ <button type="button" id="radd">+ Add a rate</button>
+ <label for="p-hpd">Hours in a work day</label><input id="p-hpd" inputmode="decimal" value="${esc(S.settings.hpd)}" style="max-width:140px">
+ <label for="p-mk">Default markup on materials (%)</label><input id="p-mk" inputmode="decimal" value="${esc(S.settings.markup)}">
+ <button type="button" id="preset" style="margin-top:18px">Reset prices to sample values</button>`;
+ $('#padd').addEventListener('click',()=>{S.prices.unshift({k:uid(),name:'',unit:'each',price:0});save();rPrices();const l=document.querySelector('#plist .item input');l&&l.focus()});
+ $('#plist').addEventListener('click',e=>{if(!e.target.closest('[data-pdel]'))return;const [gone]=S.prices.splice(+e.target.closest('[data-ix]').dataset.ix,1);S.removed=S.removed||[];S.removed.push(gone.k);save();rPrices();toast('Item removed')});
+ $('#plist').addEventListener('input',e=>{const box=e.target.closest('[data-ix]');const p=S.prices[box.dataset.ix];const f=e.target.dataset.f;p[f]=f==='price'?num(e.target.value):e.target.value;save()});
+ $('#rlist').addEventListener('input',e=>{const box=e.target.closest('[data-rix]');const r=rates()[box.dataset.rix];const f=e.target.dataset.r;r[f]=f==='rate'?num(e.target.value):e.target.value;if(box.dataset.rix==='0')S.settings.rate=r.rate;save()});
+ $('#rlist').addEventListener('click',e=>{if(!e.target.closest('[data-rdel]'))return;if(rates().length<2){toast('Keep at least one rate');return}rates().splice(+e.target.closest('[data-rix]').dataset.rix,1);save();rPrices()});
+ $('#radd').addEventListener('click',()=>{rates().push({id:uid(),name:'New rate',rate:0});save();rPrices();const l=document.querySelector('#rlist .item:last-child input');l&&(l.focus(),l.select())});
+ $('#p-hpd').addEventListener('input',e=>{S.settings.hpd=num(e.target.value)||8;save()});
+ $('#p-mk').addEventListener('input',e=>{S.settings.markup=num(e.target.value);save()});
+ $('#preset').addEventListener('click',()=>{S.prices=DEFAULT_PRICES.map(p=>({...p}));S.removed=[];save();rPrices();toast('Prices reset')});
+}
+
+/* ---------- settings ---------- */
+function rSettings(){
+ const s=S.settings;
+ $('#app').innerHTML=`<h2>My business</h2><p class="mut" style="margin-top:0">This goes on the top of every quote.</p>
+ <label for="s-biz">Business name</label><input id="s-biz" data-s="biz" value="${esc(s.biz)}">
+ <div class="grid2"><div><label for="s-abn">ABN</label><input id="s-abn" data-s="abn" inputmode="numeric" value="${esc(s.abn)}"></div><div><label for="s-phone">Phone</label><input id="s-phone" data-s="phone" type="tel" value="${esc(s.phone)}"></div></div>
+ <label for="s-email">Email</label><input id="s-email" data-s="email" type="email" value="${esc(s.email)}">
+ <label for="s-addr">Address / suburb</label><input id="s-addr" data-s="addr" value="${esc(s.addr)}">
+ <label>Brand colour (app and quotes)</label>
+ <div class="swatches" id="sw">${['#f2b705','#e8590c','#c92a2a','#2b8a3e','#1864ab','#5f3dc4','#212529'].map(c=>`<button type="button" data-col="${c}" style="background:${c}" aria-label="Colour ${c}" aria-pressed="${(s.brand||'').toLowerCase()===c}"></button>`).join('')}<input type="color" id="s-col" value="${esc(s.brand||'#f2b705')}" aria-label="Pick any colour"></div>
+ <label for="s-logo">Logo</label><input id="s-logo" type="file" accept="image/*">${s.logo?`<img class="logo-prev" src="${esc(s.logo)}" alt="Your logo"><button type="button" id="rmlogo" style="margin-top:8px">Remove logo</button>`:''}
+ <label for="s-gst"><input id="s-gst" type="checkbox" ${s.gst?'checked':''} style="width:auto;min-height:0;margin-right:8px;vertical-align:middle">Registered for GST (adds 10%)</label>
+ <div class="grid2"><div><label for="s-valid">Quotes valid for (days)</label><input id="s-valid" data-s="valid" inputmode="numeric" value="${esc(s.valid)}"></div><div><label for="s-dep">Deposit to book in (%)</label><input id="s-dep" data-s="deposit" inputmode="numeric" value="${esc(s.deposit)}"></div></div>
+ <h2>Getting paid</h2><p class="mut" style="margin-top:0">Printed on quotes and invoices.</p>
+ <label for="s-bank">Account name</label><input id="s-bank" data-s="bank" value="${esc(s.bank)}">
+ <div class="grid2"><div><label for="s-bsb">BSB</label><input id="s-bsb" data-s="bsb" inputmode="numeric" value="${esc(s.bsb)}"></div><div><label for="s-acct">Account number</label><input id="s-acct" data-s="acct" inputmode="numeric" value="${esc(s.acct)}"></div></div>
+ <label for="s-pay">Card payment link (optional, e.g. Stripe or Square)</label><input id="s-pay" data-s="payLink" type="url" placeholder="https://" value="${esc(s.payLink)}">
+ <label for="s-pdays">Invoice due after (days)</label><input id="s-pdays" data-s="payDays" inputmode="numeric" value="${esc(s.payDays)}" style="max-width:140px">
+ <label for="s-terms">Terms printed on every quote</label><textarea id="s-terms" data-s="terms" style="min-height:120px">${esc(s.terms)}</textarea>
+ <h2>Easy mode</h2>
+ <label for="s-simple" class="tog"><input id="s-simple" type="checkbox" ${s.simple?'checked':''}> Simple mode: bigger text and fewer boxes</label>
+ <button type="button" id="s-tour" style="margin-top:10px">Show me how it works again</button>
+ <h2>Data</h2><p class="mut" style="margin-top:0">Everything is saved on this phone only.</p>
+ <div class="row"><button type="button" id="clear" style="color:var(--bad)">Start fresh (delete demo data)</button></div>`;
+ document.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('input',()=>{s[el.dataset.s]=el.value;save();$('#hdsub').textContent=s.biz||'Quotes for carpenters, done on site'}));
+ $('#s-gst').addEventListener('change',e=>{s.gst=e.target.checked;save()});
+ const setCol=c=>{s.brand=c;save();applyMode();document.querySelectorAll('#sw [data-col]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.col===c))};
+ $('#sw').addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(b){setCol(b.dataset.col);$('#s-col').value=b.dataset.col}});
+ $('#s-col').addEventListener('input',e=>setCol(e.target.value));
+ $('#s-simple').addEventListener('change',e=>{s.simple=e.target.checked;save();applyMode();toast(s.simple?'Simple mode on':'Simple mode off')});
+ $('#s-tour').addEventListener('click',()=>startTour());
+ $('#s-logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const r=new FileReader();r.onload=()=>{img.onload=()=>{const sc=Math.min(1,400/img.width);const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);s.logo=c.toDataURL('image/png');save();rSettings();toast('Logo saved')};img.src=r.result};r.readAsDataURL(f)});
+ const rm=$('#rmlogo');rm&&rm.addEventListener('click',()=>{s.logo='';save();rSettings()});
+ let armed=false;
+ $('#clear').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Tap again to delete everything';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Start fresh (delete demo data)'},3000);return}
+  S=blank();save();toast('All cleared');go('settings')});
+}
+
+function inkFor(hex){const h=(hex||'#f2b705').replace('#','');const [r,g,b]=[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.4?'#1d1600':'#ffffff'}
+function applyMode(){document.body.classList.toggle('simple',!!S.settings.simple);const b=S.settings.brand||'#f2b705';document.documentElement.style.setProperty('--hi',b);document.documentElement.style.setProperty('--hiink',inkFor(b));const m=document.querySelector('meta[name=theme-color]');m&&m.setAttribute('content',b)}
+/* ---------- first-time walkthrough ---------- */
+const TOUR=[
+ {v:'list',sel:'#newBtn',t:'Tap here to start a new quote. You can also start from a saved job.'},
+ {v:'edit',sel:'#sayBtn',t:'Fastest way: say or type the job, like "20m paling fence 1.8 high, 2 chippies 2 days". It does the maths.'},
+ {v:'edit',sel:'#addCalc',t:'Or pick a job type (deck, fence, wall…) and type the measurements. It works out the materials.'},
+ {v:'edit',sel:'#addLab',t:'Add who is working and for how long. Each worker has their own rate.'},
+ {v:'edit',sel:'#prev',t:'When it looks right, tap here. The client can sign on your phone, or you send a PDF.'},
+ {v:'prices',sel:'nav button[data-go=prices]',t:'Put in your own prices and rates here once. Every quote uses them. Simple mode is in My business.'}
+];
+let tourAt=-1;
+function startTour(){tourAt=0;showTour()}
+function endTour(){tourAt=-1;const dm=$('#tourDim');dm&&dm.remove();document.querySelectorAll('.spot').forEach(e=>e.classList.remove('spot'));const b=$('#tour');b&&b.remove();S.toured=true;save()}
+function showTour(){
+ document.querySelectorAll('.spot').forEach(e=>e.classList.remove('spot'));
+ let st=TOUR[tourAt];if(!st)return endTour();
+ if(st.v==='edit'){const q0=S.quotes[0];if(!q0){tourAt++;return showTour()}if(view!=='edit'||cur!==q0)go('edit',q0.id)}
+ else if(view!==st.v)go(st.v);
+ const el=$(st.sel);if(!el){tourAt++;return showTour()}
+ el.classList.add('spot');el.scrollIntoView({block:'center'});
+ if(!$('#tourDim')){const dm=document.createElement('div');dm.id='tourDim';document.body.appendChild(dm)}
+ let b=$('#tour');if(!b){b=document.createElement('div');b.id='tour';b.setAttribute('role','dialog');b.setAttribute('aria-label','How it works');document.body.appendChild(b)}
+ b.innerHTML=`<div class="mut">Step ${tourAt+1} of ${TOUR.length}</div><p></p><div class="row"><button type="button" id="tskip">Skip</button><button type="button" class="go" id="tnext" style="flex:1">${tourAt===TOUR.length-1?'Got it':'Next'}</button></div>`;
+ b.querySelector('p').textContent=st.t;
+ requestAnimationFrame(()=>{const r=el.getBoundingClientRect();b.classList.toggle('top',r.top>innerHeight/2)});
+ $('#tskip').addEventListener('click',endTour);
+ $('#tnext').addEventListener('click',()=>{tourAt++;showTour()});
+ $('#tnext').focus();
+}
+applyMode();
+render();
+if(!S.toured)setTimeout(startTour,400);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
