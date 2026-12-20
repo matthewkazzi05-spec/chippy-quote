@@ -411,18 +411,48 @@ function render(){
  ({list:rList,edit:rEdit,preview:rPreview,invoice:rInvoice,prices:rPrices,settings:rSettings})[view]();
 }
 
-function attachMic(btn,onText){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!btn)return;
- const idle=btn.innerHTML;let rec=null;
+// one shared recogniser for the whole app: iPhone often refuses a second new one
+let SRI=null,srState='idle',srOwner=null;
+function attachMic(btn,ta,upd){
+ if(!btn)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const idle=btn.innerHTML;let base='',got=false,quiet=null,wait=null,tries=0;
+ const keyboard=msg=>{ta.focus();toast(msg||'Tap the 🎤 on your keyboard and talk')};
+ const show=on=>{if(!btn.isConnected)return;btn.classList.toggle('on',on);if(on)btn.textContent='● Listening… tap when done';else btn.innerHTML=idle};
+ const done=()=>{clearTimeout(quiet);clearTimeout(wait);srState='idle';srOwner=null;show(false)};
+ const begin=()=>{
+  const r=SRI;r.lang='en-AU';r.interimResults=true;r.continuous=!isIOS;r.maxAlternatives=1;
+  r.onresult=e=>{
+   let txt='';for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript.trim();if(t)txt+=(txt?', ':'')+t}
+   if(!txt)return;got=true;clearTimeout(wait);
+   ta.value=(base?base+', ':'')+txt;upd&&upd();
+   clearTimeout(quiet);quiet=setTimeout(()=>{try{r.stop()}catch(e){}},2500);
+  };
+  r.onerror=e=>{const er=e&&e.error;r._err=er;
+   if(er==='not-allowed'||er==='service-not-allowed'||er==='audio-capture'){if(!got&&tries<1)return;keyboard('Voice is blocked here. Tap the 🎤 on your keyboard instead')}
+   else if(er==='no-speech')toast("Didn't catch that. Tap and try again");
+   else if(er==='network')keyboard('Voice needs internet. Try the 🎤 on your keyboard');
+  };
+  r.onend=()=>{const had=got,er=r._err;r._err=null;
+   // iPhone glitch: a fresh start sometimes gets refused once. Try one more time by itself.
+   if(!had&&(er==='not-allowed'||er==='service-not-allowed')&&tries<1){tries++;try{SRI=new SR();setTimeout(()=>{try{begin()}catch(e){done();keyboard()}},250);return}catch(e){}}
+   done();if(had)toast('Got it. Check the words, then tap the big button')};
+  r._err=null;r.start();srState='listening';srOwner=btn;show(true);
+  clearTimeout(wait);wait=setTimeout(()=>{if(srState==='listening'&&!got){try{r.abort()}catch(e){}done();keyboard("Couldn't hear you. Try the 🎤 on your keyboard")}},8000);
+ };
  btn.addEventListener('click',()=>{
-  if(rec){rec.stop();return}
-  try{rec=new SR();rec.lang='en-AU';rec.interimResults=false;
-   rec.onresult=e=>onText([...e.results].map(r=>r[0].transcript).join(' '));
-   rec.onend=()=>{rec=null;btn.innerHTML=idle;btn.classList.remove('on')};rec.onerror=()=>{toast('Mic not available. Use the keyboard 🎤 instead')};
-   rec.start();btn.textContent='● Listening… tap to stop';btn.classList.add('on')}catch(e){rec=null;toast('Mic not available. Use the keyboard 🎤 instead')}
+  if(srState==='listening'&&srOwner===btn){try{SRI.stop()}catch(e){done()}return}
+  if(srState==='listening'){try{SRI.abort()}catch(e){}}
+  if(!SR)return keyboard();
+  base=ta.value.trim();got=false;tries=0;
+  try{if(!SRI)SRI=new SR();begin()}
+  catch(e){ // still finishing the last go: reset and try once more
+   try{SRI.abort()}catch(x){}
+   setTimeout(()=>{try{SRI=new SR();begin()}catch(x){done();keyboard()}},300);
+  }
  });
 }
-const hasSR=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+const hasSR=()=>true;
 function jobTitle(t){t=t.trim().replace(/\s+/g,' ');const f=t.split(/,|;|\band\b/)[0].trim()||t;const x=f.length>50?f.slice(0,48)+'…':f;return x.charAt(0).toUpperCase()+x.slice(1)}
 function rList(){
  const qs=S.quotes;
@@ -460,7 +490,7 @@ function rList(){
   const o=$('#heroOut');o.hidden=!parsed.length;
   o.innerHTML=parsed.map(p=>`<div${p.miss?' style="color:var(--mut)"':''}><span>${p.miss?'? ':'✓ '}${esc(p.label)}</span><b>${p.items.length?money(p.items.reduce((a,i)=>a+num(i.qty)*num(i.price),0)):''}</b></div>`).join('')};
  T.addEventListener('input',upd);
- attachMic($('#heroMic'),t=>{T.value=(T.value.trim()?T.value.trim()+', ':'')+t;upd()});
+ attachMic($('#heroMic'),T,upd);
  $('#heroGo').addEventListener('click',()=>{
   const v=T.value.trim();
   if(!v){if(S.templates.length)return pickTemplate();return newQuote()}
@@ -654,9 +684,20 @@ function signSheet(title,text,done){
  });
 }
 
-const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,a:1,an:1};
+const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,a:1,an:1};
+function spoken(t){
+ t=' '+t.toLowerCase().replace(/[’']/g,'').replace(/-/g,' ')+' ';
+ t=t.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\s+(one|two|three|four|five|six|seven|eight|nine)\b/g,(m,a,b)=>NUMW[a]+NUMW[b]);
+ t=t.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/g,m=>NUMW[m]);
+ t=t.replace(/(\d+)\s+hundred(?:\s+and)?\s+(\d+)/g,(m,a,b)=>String(+a*100+ +b)).replace(/(\d+)\s+hundred/g,(m,a)=>String(+a*100));
+ t=t.replace(/(\d)\s*(?:point|dot)\s*(\d)/g,'$1.$2').replace(/\bhalf\s+(?:a\s+)?(?:metre|meter|m)\b/g,'0.5m').replace(/(\d+)\s+and\s+a\s+half\b/g,(m,a)=>String(+a+0.5));
+ t=t.replace(/(\d)\s+(?:by|buy|bye|x|times)\s+(?:for)\b/g,'$1 by 4').replace(/(\d)\s+(?:by|buy|bye|x|times)\s+(?:to|too)\b/g,'$1 by 2').replace(/\b(?:buy|bye)\b(?=\s*\d)/g,'by').replace(/(\d)\s*times\s*(\d)/g,'$1 by $2');
+ t=t.replace(/\b(?:chippys|chippies|chippie|chippy|chips|chippys)\b/g,'chippies').replace(/\bdecking\b/g,'deck').replace(/\bmetres? squared\b|\bsquare metres?\b/g,'m2');
+ t=t.replace(/([a-z0-9.])\s+(\d+(?:\.\d+)?\s*(?:chippies|carpenters?|apprentices?|appies?|labou?rers?|guys|blokes|men|workers?)\b)/g,'$1, $2');
+ return t;
+}
 function parseJob(text){
- let t=' '+text.toLowerCase().replace(/[’']/g,'').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty)\b/g,m=>NUMW[m]).replace(/(\d),(\d)/g,'$1.$2')+' ';
+ let t=spoken(text).replace(/(\d),(\d)/g,'$1.$2')+' ';
  t=t.replace(/(\d)\s*(?:metres?|meters?|mtrs?|m)\b/g,'$1m');
  const segs=t.split(/,|\.(?!\d)|;|\band\b|\bplus\b|\bthen\b|\balso\b/).map(x=>x.trim()).filter(Boolean);
  const out=[];const N='(\\d+(?:\\.\\d+)?)';
@@ -702,7 +743,7 @@ function saySheet(q){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  $('#calcBody').innerHTML=`<p class="mut" style="margin:10px 0 0">Talk like you would to a mate. Use commas or "and" between jobs.</p>
  <textarea id="sayT" placeholder="6 by 4 deck, 20m paling fence 1.8 high, 2 chippies 3 days and an apprentice 3 days"></textarea>
- ${SR?'<button type="button" id="mic" style="width:100%;margin-top:8px">'+ic('mic')+'Tap and talk</button>':'<p class="mut" style="margin:6px 0 0">Tip: tap the 🎤 on your keyboard to talk instead of typing.</p>'}
+ <button type="button" id="mic" class="mic">${ic('mic')}Tap and talk</button>
  <div class="chips" style="margin-top:10px">${['6 by 4 deck','20m paling fence 1.8 high','2 chippies 3 days','45m skirting','4 doors'].map(e=>`<button type="button" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
  <div class="out" id="sayOut"><div><span>What I understood will show here</span></div></div>
  <button type="button" class="go" id="sayAdd" style="width:100%;margin-top:12px">Add to quote</button>`;
@@ -711,14 +752,7 @@ function saySheet(q){
   $('#sayOut').innerHTML=parsed.length?parsed.map(p=>`<div${p.miss?' style="color:var(--bad)"':''}><span>${p.miss?'⚠️ ':'✓ '}${esc(p.label)}</span><b>${p.items.length?money(p.items.reduce((a,i)=>a+num(i.qty)*num(i.price),0)):''}</b></div>`).join(''):'<div><span>What I understood will show here</span></div>'};
  $('#sayT').addEventListener('input',upd);
  $('#calcBody').querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{const t=$('#sayT');t.value=(t.value.trim()?t.value.trim()+', ':'')+b.dataset.ex;upd()}));
- const mic=$('#mic');
- if(mic){let rec=null;mic.addEventListener('click',()=>{
-  if(rec){rec.stop();return}
-  try{rec=new SR();rec.lang='en-AU';rec.interimResults=false;
-   rec.onresult=e=>{const t=$('#sayT');t.value=(t.value.trim()?t.value.trim()+', ':'')+[...e.results].map(r=>r[0].transcript).join(' ');upd()};
-   rec.onend=()=>{rec=null;mic.innerHTML=ic('mic')+'Tap and talk'};rec.onerror=()=>{toast('Mic not available. Use the keyboard 🎤 instead')};
-   rec.start();mic.textContent='● Listening… tap to stop'}catch(e){rec=null;toast('Mic not available. Use the keyboard 🎤 instead')}
- })}
+ attachMic($('#mic'),$('#sayT'),upd);
  $('#sayAdd').addEventListener('click',()=>{const its=parsed.flatMap(p=>p.items);if(!its.length){toast('Type the job first');return}dlg.close();addItems(q,its);toast(its.length+' lines added')});
  dlg.showModal();setTimeout(()=>$('#sayT').focus(),50);
 }
@@ -1063,7 +1097,7 @@ function rSettings(){
  <label for="s-addr">Address / suburb</label><input id="s-addr" data-s="addr" value="${esc(s.addr)}">
  <label>Brand colour (app and quotes)</label>
  <div class="swatches" id="sw">${['#f2b705','#e8590c','#c92a2a','#2b8a3e','#1864ab','#5f3dc4','#212529'].map(c=>`<button type="button" data-col="${c}" style="background:${c}" aria-label="Colour ${c}" aria-pressed="${(s.brand||'').toLowerCase()===c}"></button>`).join('')}<input type="color" id="s-col" value="${esc(s.brand||'#f2b705')}" aria-label="Pick any colour"></div>
- <label for="s-logo">Logo</label><input id="s-logo" type="file" accept="image/*">${s.logo?`<img class="logo-prev" src="${esc(s.logo)}" alt="Your logo"><button type="button" id="rmlogo" style="margin-top:8px">Remove logo</button>`:''}
+ <label>Logo</label><label class="btnlike" for="s-logo">${ic('camera')}${s.logo?'Change logo':'Add your logo'}</label><input id="s-logo" type="file" accept="image/*" class="vh">${s.logo?`<img class="logo-prev" src="${esc(s.logo)}" alt="Your logo"><button type="button" id="rmlogo" style="margin-top:8px">Remove logo</button>`:''}
  <label for="s-gst"><input id="s-gst" type="checkbox" ${s.gst?'checked':''} style="width:auto;min-height:0;margin-right:8px;vertical-align:middle">Registered for GST (adds 10%)</label>
  <div class="grid2"><div><label for="s-valid">Quotes valid for (days)</label><input id="s-valid" data-s="valid" inputmode="numeric" value="${esc(s.valid)}"></div><div><label for="s-dep">Deposit to book in (%)</label><input id="s-dep" data-s="deposit" inputmode="numeric" value="${esc(s.deposit)}"></div></div>
  <h2>Getting paid</h2><p class="mut" style="margin-top:0">Printed on quotes and invoices.</p>
