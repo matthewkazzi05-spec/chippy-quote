@@ -256,6 +256,11 @@ dialog .dh{border-bottom:0}
 .x{background:transparent}
 .links button{background:none}
 #toast{border-radius:14px}
+.nudge{border:2px solid color-mix(in srgb,var(--hi) 60%,transparent)}
+.nrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.nrow:first-of-type{border-top:0}
+.nrow>span{display:flex;flex-direction:column}
+.nrow .go{min-height:44px;padding:0 18px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -440,6 +445,7 @@ function rList(){
   <div class="card"><div class="mut">Won</div><div class="amt" style="font-size:22px;color:var(--ok)">${money(won)}</div></div>
  </div>`:''}
  ${owed?`<div class="card"><div class="mut">Invoices not paid yet</div><div class="amt" style="font-size:22px;color:var(--bad)">${money(owed)}</div></div>`:''}
+ ${qs.filter(needsChase).length?`<div class="card nudge"><b>Chase these up</b>${qs.filter(needsChase).map(q=>`<div class="nrow"><span><b>${esc(q.client||'#'+q.no)}</b><span class="mut">${q.inv?'Invoice overdue · '+money(owing(q)):'Quote sent '+daysSince(q.sentDate||q.date)+' days ago · '+money(totals(q).total)}</span></span><button type="button" class="go" data-chase="${q.id}">Chase</button></div>`).join('')}</div>`:''}
  ${qs.length?'<h2>My quotes</h2>':''}
  ${qs.length?qs.map(q=>`<button type="button" class="card q ${q.inv?(q.inv.paid?'paid':'invoiced'):q.status}" data-id="${q.id}">
    <span><b>#${q.no} ${esc(q.title||'Untitled job')}</b><span class="mut">${esc(q.client||'No client yet')} · ${fmtDate(q.date)}</span></span>
@@ -447,6 +453,7 @@ function rList(){
  </button>`).join(''):''}
  `;
  document.querySelectorAll('.q').forEach(b=>b.addEventListener('click',()=>go('edit',b.dataset.id)));
+ document.querySelectorAll('[data-chase]').forEach(b=>b.addEventListener('click',async()=>{const q=S.quotes.find(x=>x.id===b.dataset.chase);if(await textClient(q,chaseText(q),'Quote #'+q.no)){q.chased=today();save();rList()}}));
  const T=$('#heroT');let parsed=[];
  const upd=()=>{const v=T.value.trim();heroDraft=T.value;parsed=v?parseJob(v):[];
   $('#heroGo').textContent=v?'Make my quote →':'+ New quote';$('#heroBlank').hidden=!v;
@@ -504,6 +511,7 @@ function totHTML(q){const t=totals(q);return `
  ${S.settings.gst?`<div class="tot"><span>GST 10%</span><span>${money(t.gst)}</span></div>`:''}
  <div class="tot big"><span>Total${S.settings.gst?' inc GST':''}</span><span>${money(t.total)}</span></div>`}
 
+function knownClients(){const seen={},out=[];for(const q of S.quotes){const k=(q.client||'').trim().toLowerCase();if(k&&!seen[k]&&q!==cur){seen[k]=1;out.push(q)}}return out}
 let moreOpen=false,breakOpen=false;
 function rEdit(){
  const q=cur;if(!q)return go('list');
@@ -530,7 +538,7 @@ function rEdit(){
  </div>
  <h2>Who's it for?</h2>
  <div class="grid2">
-  <div><label for="f-client">Name</label><input id="f-client" data-q="client" value="${esc(q.client)}" autocomplete="off"></div>
+  <div><label for="f-client">Name</label><input id="f-client" data-q="client" value="${esc(q.client)}" autocomplete="off" list="clientList"><datalist id="clientList">${knownClients().map(c=>`<option value="${esc(c.client)}">`).join('')}</datalist></div>
   <div><label for="f-cphone">Phone</label><input id="f-cphone" data-q="cphone" type="tel" value="${esc(q.cphone)}"></div>
  </div>
  ${showVars?varsHTML:''}
@@ -560,6 +568,8 @@ function rEdit(){
   <button type="button" class="go" id="prev" style="width:100%;margin-top:6px">View & send quote ›</button>
  </div>`;
  $('#more').addEventListener('toggle',e=>moreOpen=e.target.open);
+ $('#f-client').addEventListener('change',e=>{const m=knownClients().find(c=>c.client.trim().toLowerCase()===e.target.value.trim().toLowerCase());if(!m)return;
+  for(const [f,id] of [['cphone','#f-cphone'],['cemail','#f-cemail'],['site','#f-site']])if(!q[f]&&m[f]){q[f]=m[f];const el=$(id);if(el)el.value=m[f]}save();toast('Filled in '+first(m.client)+"'s details")});
  $('#brk').addEventListener('toggle',e=>breakOpen=e.target.open);
  const app=$('#app');
  $('#back').addEventListener('click',()=>go('list'));
@@ -945,6 +955,23 @@ function bizSheet(done){
  $('#bz-skip').addEventListener('click',fin);
  dlg.showModal();setTimeout(()=>$('#bz-n').focus(),50);
 }
+const daysSince=d=>d?Math.floor((new Date(today()+'T00:00:00')-new Date(d+'T00:00:00'))/864e5):0;
+const first=n=>(n||'').trim().split(/\s+/)[0]||'';
+const signOff=()=>{const s=S.settings;return (s.biz||'')+(s.phone?'\n'+s.phone:'')};
+const owing=q=>totals(q).total+varTotals(q).total-num(q.inv&&q.inv.paidDep);
+function chaseText(q){
+ if(q.inv&&!q.inv.paid){const s=S.settings,bank=[s.bsb&&'BSB '+s.bsb,s.acct&&'Acc '+s.acct].filter(Boolean).join(', ');
+  return `Hi ${first(q.client)}, just a friendly reminder that invoice INV-${q.no} for ${money(owing(q))} was due ${fmtDate(q.inv.due)}.${bank?'\n\nYou can pay to '+(s.bank?s.bank+', ':'')+bank+'.':''}${s.payLink?'\nOr pay by card: '+s.payLink:''}\n\nThanks heaps,\n${signOff()}`}
+ return `Hi ${first(q.client)}, just checking you got our quote #${q.no} for ${q.title||'the job'} (${money(totals(q).total)}). Happy to answer any questions. Keen to get you booked in.\n\n${signOff()}`;
+}
+function reviewText(q){const l=S.settings.reviewLink;return `Hi ${first(q.client)}, thanks again for having us do your ${(q.title||'job').toLowerCase()}. If you're happy with how it turned out, a quick Google review would help our small business heaps${l?':\n'+l:'.'}\n\nCheers,\n${signOff()}`}
+async function textClient(q,text,title){
+ if(q.cphone){location.href='sms:'+q.cphone.replace(/\s/g,'')+'?&body='+encodeURIComponent(text);return true}
+ if(navigator.share){try{await navigator.share({title:title||'Message',text});return true}catch(e){return false}}
+ try{await navigator.clipboard.writeText(text);toast('Message copied. Paste it in a text')}catch(e){toast('Could not copy')}
+ return true;
+}
+const needsChase=q=>(q.inv&&!q.inv.paid&&q.inv.due&&q.inv.due<today()&&(!q.chased||daysSince(q.chased)>=3))||(!q.inv&&q.status==='sent'&&daysSince(q.chased||q.sentDate||q.date)>=3);
 function rPreview(){
  const q=cur;if(!q)return go('list');
  $('#app').innerHTML=`
@@ -952,18 +979,23 @@ function rPreview(){
  <div class="card" style="margin-top:14px"><b>Send it</b><p class="mut" style="margin:4px 0 10px">Tap <b>Save as PDF</b>, then tap the share icon to send it by text, email or WhatsApp.</p>
  <div class="row"><button type="button" class="go" id="pdf" style="flex:1">${ic('file')}Save as PDF</button><button type="button" id="share" style="flex:1">${ic('send')}Send a text</button></div>
  <div class="row" style="margin-top:8px"><button type="button" id="sent" style="flex:1">Mark as sent</button><button type="button" id="sign" style="flex:1;color:var(--ok)">${q.sig?ic('check')+'Signed':ic('pen')+'Client signs to accept'}</button></div>
- <div class="row" style="margin-top:8px"><button type="button" id="inv" class="dark" style="flex:1">${ic('cash')}${q.inv?'Open invoice':'Turn into invoice'}</button></div></div>
+ <div class="row" style="margin-top:8px"><button type="button" id="inv" class="dark" style="flex:1">${ic('cash')}${q.inv?'Open invoice':'Turn into invoice'}</button></div>
+ ${q.status==='sent'&&!q.inv?`<div class="row" style="margin-top:8px"><button type="button" id="chase" style="flex:1">${ic('send')}Chase it (no reply yet)</button></div>`:''}
+ ${q.status==='accepted'?`<div class="row" style="margin-top:8px"><button type="button" id="review" style="flex:1">${ic('star')}Ask for a review</button></div>`:''}</div>
  <div id="preview">${quoteDoc(q)}</div>`;
  $('#back').addEventListener('click',()=>go('edit',q.id));
  if(!S.instAsked&&shouldPrompt()){S.instAsked=true;save();setTimeout(()=>showInstall(),1500)}
  $('#pdf').addEventListener('click',()=>printDoc(quoteDoc(q),`Quote ${q.no} ${q.client||''}`.trim()));
  $('#share').addEventListener('click',async()=>{
   const text=shareText(q);
+  if(q.status==='draft'){q.status='sent';q.sentDate=today();save()}
   if(navigator.share){try{await navigator.share({title:'Quote #'+q.no,text})}catch(e){}return}
   if(q.cphone){location.href='sms:'+q.cphone.replace(/\s/g,'')+'?&body='+encodeURIComponent(text);return}
   try{await navigator.clipboard.writeText(text);toast('Message copied')}catch(e){toast('Could not copy')}
  });
- $('#sent').addEventListener('click',()=>{q.status='sent';save();toast('Marked as sent')});
+ $('#sent').addEventListener('click',()=>{q.status='sent';q.sentDate=today();save();toast('Marked as sent');rPreview()});
+ const ch=$('#chase');ch&&ch.addEventListener('click',async()=>{if(await textClient(q,chaseText(q),'Quote #'+q.no)){q.chased=today();save()}});
+ const rv=$('#review');rv&&rv.addEventListener('click',()=>{if(!S.settings.reviewLink)toast('Tip: add your Google review link in My business');textClient(q,reviewText(q),'Review')});
  $('#sign').addEventListener('click',()=>{
   if(q.sig){toast('Already signed by '+q.sigName);return}
   signSheet(`Quote #${q.no}: ${q.title||'Job'}`,`Total ${money(totals(q).total)}${S.settings.gst?' inc GST':''}. By signing, the client accepts this quote and its terms.`,(img,name)=>{q.sig=img;q.sigName=name;q.sigDate=today();q.status='accepted';save();toast('Quote accepted. Job won 🎉');rPreview()});
@@ -982,6 +1014,7 @@ function rInvoice(){
   <label for="i-dep">Deposit already paid ($)</label><input id="i-dep" inputmode="decimal" value="${esc(inv.paidDep)}">
   <p class="mut" style="margin:8px 0 0">Signed variations are added automatically.</p>
   <div class="row" style="margin-top:10px"><button type="button" class="go" id="ipdf" style="flex:1">Save as PDF</button><button type="button" id="ipaid" style="flex:1;color:var(--ok)">${inv.paid?'✓ Paid':'Mark as paid'}</button></div>
+  ${inv.paid?`<button type="button" id="ireview" style="width:100%;margin-top:8px">${ic('star')}Ask for a review</button>`:`<button type="button" id="ichase" style="width:100%;margin-top:8px">${ic('send')}Chase payment</button>`}
   <button type="button" id="iundo" style="width:100%;margin-top:8px">Undo invoice (change back to a quote)</button>
  </div>
  <div id="preview">${invDoc(q)}</div>`;
@@ -992,7 +1025,9 @@ function rInvoice(){
  $('#i-dep').addEventListener('input',e=>{inv.paidDep=num(e.target.value);re()});
  $('#ipdf').addEventListener('click',()=>printDoc(invDoc(q),`Invoice INV-${q.no} ${q.client||''}`.trim()));
  $('#iundo').addEventListener('click',()=>{q.status=inv.prev||'sent';delete q.inv;save();go('preview',q.id);toast('Changed back to a quote')});
- $('#ipaid').addEventListener('click',()=>{inv.paid=!inv.paid;save();toast(inv.paid?'Marked as paid':'Marked as unpaid');rInvoice()});
+ $('#ipaid').addEventListener('click',()=>{inv.paid=!inv.paid;save();toast(inv.paid?'Paid. Now ask for a review':'Marked as unpaid');rInvoice()});
+ const ic1=$('#ichase');ic1&&ic1.addEventListener('click',async()=>{if(await textClient(q,chaseText(q),'Invoice INV-'+q.no)){q.chased=today();save()}});
+ const ir=$('#ireview');ir&&ir.addEventListener('click',()=>{if(!S.settings.reviewLink)toast('Tip: add your Google review link in My business');textClient(q,reviewText(q),'Review')});
 }
 
 /* ---------- prices ---------- */
@@ -1035,6 +1070,7 @@ function rSettings(){
  <label for="s-bank">Account name</label><input id="s-bank" data-s="bank" value="${esc(s.bank)}">
  <div class="grid2"><div><label for="s-bsb">BSB</label><input id="s-bsb" data-s="bsb" inputmode="numeric" value="${esc(s.bsb)}"></div><div><label for="s-acct">Account number</label><input id="s-acct" data-s="acct" inputmode="numeric" value="${esc(s.acct)}"></div></div>
  <label for="s-pay">Card payment link (optional, e.g. Stripe or Square)</label><input id="s-pay" data-s="payLink" type="url" placeholder="https://" value="${esc(s.payLink)}">
+ <label for="s-rev">Google review link (for "Ask for a review")</label><input id="s-rev" data-s="reviewLink" type="url" placeholder="https://g.page/r/..." value="${esc(s.reviewLink||'')}">
  <label for="s-pdays">Invoice due after (days)</label><input id="s-pdays" data-s="payDays" inputmode="numeric" value="${esc(s.payDays)}" style="max-width:140px">
  <label for="s-terms">Terms printed on every quote</label><textarea id="s-terms" data-s="terms" style="min-height:120px">${esc(s.terms)}</textarea>
  <h2>Easy mode</h2>
