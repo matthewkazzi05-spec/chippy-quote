@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#121212);--ink:light-dark(#171717,#f1f1f1);--mut:light-dark(#666,#a3a3a3);--card:light-dark(#fff,#1d1d1d);--line:light-dark(#e2ddd2,#303030);--hi:#f2b705;--hiink:#1d1600;--ok:light-dark(#18794e,#5fd39a);--bad:light-dark(#b42318,#ff8a80);--blue:light-dark(#1f5eff,#82a6ff)}
 *{box-sizing:border-box;min-width:0}
@@ -205,11 +205,62 @@ body.onlist #newBtn{display:none}
 .sticky .go{min-height:56px;font-size:19px}
 .qhead{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
 #f-title{font-size:19px;font-weight:600}
+/* ---- sleek ---- */
+:root{--bg:light-dark(#f4f4f1,#0f0f10);--card:light-dark(#fff,#1b1b1d);--line:light-dark(#e7e6e1,#2c2c2f);--mut:light-dark(#5f5f63,#a1a1a6);--soft:light-dark(#efeee9,#26262a)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1,h2,h3,.amt,.tot.big,.adds b,.calcs button,.say b,nav button,.step output,.big,.instCard h3{font-family:Inter,system-ui,sans-serif!important;letter-spacing:-.025em}
+h2{font-size:21px;font-weight:700;margin:26px 0 10px}
+header{background:light-dark(#111,#000);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header::after{display:none}
+header h1{font-size:20px;font-weight:800;letter-spacing:-.02em}
+header .sub{opacity:.65;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand,.brand>div{min-width:0}
+#newBtn{white-space:nowrap;flex:none}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--hi);display:flex;align-items:center;justify-content:center;flex:none}
+.mark svg{width:20px;height:20px;fill:none;stroke:var(--hiink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#newBtn{background:var(--hi);color:var(--hiink);border:0;box-shadow:none;min-height:44px;border-radius:99px;padding:0 18px}
+button{border:0;background:var(--soft);border-radius:14px;font-weight:600}
+button.go{box-shadow:none}
+button:active{transform:scale(.98)}
+input,select,textarea{border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.card,.item{border:0;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);border-radius:18px}
+.q{border-left:0;position:relative;padding-left:20px}
+.q::before{content:"";position:absolute;left:8px;top:18px;bottom:18px;width:4px;border-radius:4px;background:var(--line)}
+.q.sent::before{background:var(--blue)}.q.accepted::before,.q.paid::before{background:var(--ok)}.q.declined::before{background:var(--bad)}.q.invoiced::before{background:var(--hi)}
+.chip{border:0;background:var(--soft);font-size:11px;padding:3px 10px}
+.chip.sent{background:color-mix(in srgb,var(--blue) 14%,transparent)}.chip.accepted{background:color-mix(in srgb,var(--ok) 14%,transparent)}.chip.declined{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.hero{border:0;border-radius:24px;padding:22px 18px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.06)}
+.hero h2{font-size:30px;font-weight:800}
+.hero textarea{border:0;background:var(--soft);border-radius:16px;padding:14px 16px}
+.hero textarea:focus{outline:2px solid var(--ink);outline-offset:0}
+.big{border-radius:18px;font-weight:700;font-size:21px;min-height:64px}
+.mic{background:var(--card);border:1.5px solid var(--line)}
+.out{border-radius:14px;background:var(--soft)}
+.say{border:2px dashed color-mix(in srgb,var(--hi) 70%,var(--line));background:color-mix(in srgb,var(--hi) 7%,var(--card));border-radius:18px}
+.say b{font-size:19px}
+.addrow button{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.04);font-weight:600;font-size:15px}
+.itm b{font-size:16px;font-weight:600}
+.itm .amt{font-size:17px;font-weight:700}
+.more{border:0;border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.04)}
+.more>summary{font-size:17px;font-weight:600}
+.sticky{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:0}
+.sticky .go{border-radius:18px;font-weight:700}
+nav{background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+nav button{background:none;font-size:13px;font-weight:600;min-height:62px}
+nav button[aria-current=page]{box-shadow:none;color:var(--ink)}
+nav button[aria-current=page] .ic{background:var(--hi);color:var(--hiink);border-radius:99px;padding:3px 14px;width:52px;height:28px;box-sizing:border-box}
+dialog{border-radius:24px}
+dialog .dh{border-bottom:0}
+.x{background:transparent}
+.links button{background:none}
+#toast{border-radius:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="in"><div><h1>Chippy Quote</h1><div class="sub" id="hdsub">Quotes for carpenters, done on site</div></div><button class="dark" id="newBtn" type="button">+ New quote</button></div></header>
+<header><div class="in"><div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg></span><div><h1>Chippy Quote</h1><div class="sub" id="hdsub">Quotes for carpenters, done on site</div></div></div><button class="dark" id="newBtn" type="button">+ New</button></div></header>
 <main id="app"></main>
 <nav aria-label="Main">
  <button type="button" data-go="list"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Quotes</button>
@@ -298,7 +349,7 @@ function demo(){
  d.settings.next=1002;return d;
 }
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S)S=demo();
+if(!S)S=blank();
 S.prices=S.prices||[];
 S.removed=S.removed||[];
 for(const d of DEFAULT_PRICES)if(!S.prices.some(p=>p.k===d.k)&&!S.removed.includes(d.k))S.prices.push({...d});
@@ -614,7 +665,7 @@ function parseJob(text){
    const hpd=num(S.settings.hpd)||8;let hrs=hpd,lab2='1 day';
    if(half){hrs=hpd/2;lab2='half day'}
    else if(dur){const v=+dur[1],u=dur[2];if(/day/.test(u)){hrs=v*hpd;lab2=v+' day'+(v>1?'s':'')}else if(/week/.test(u)){hrs=v*hpd*5;lab2=v+' week'+(v>1?'s':'')}else{hrs=v;lab2=v+' hrs'}}
-   out.push({label:`${n} × ${r.name}, ${lab2}`,items:[{id:uid(),kind:'labour',desc:`${r.name} x ${n}, ${lab2}`,qty:n*hrs,unit:'hrs',price:r.rate,who:r.id}]});
+   out.push({crew:true,label:`${n} × ${r.name}, ${lab2}`,items:[{id:uid(),kind:'labour',desc:`${r.name} x ${n}, ${lab2}`,qty:n*hrs,unit:'hrs',price:r.rate,who:r.id}]});
    continue;
   }
   if(/deck/.test(x)){const d=dims(x);if(d){calc('deck',{len:d[0],wid:d[1]},`Deck ${d[0]}m x ${d[1]}m`);continue}
@@ -631,6 +682,8 @@ function parseJob(text){
   if(/^(?:in\s+|using\s+|with\s+)?(?:merbau|treated pine|pine|hardwood|spotted gum|blackbutt|composite|timber|h3|h4|kwila|jarrah|cypress|trex|modwood)(?:\s+\w+)?$/.test(x))continue;
   out.push({label:'Not sure about "'+x+'". Add it yourself',items:[],miss:true});
  }
+ // when the crew and days are said, use them instead of the calculators' labour guess
+ if(out.some(o=>o.crew))for(const o of out)if(!o.crew&&!o.miss)o.items=o.items.filter(i=>i.kind!=='labour');
  return out;
 }
 function saySheet(q){
@@ -989,7 +1042,7 @@ function rSettings(){
  <button type="button" id="s-tour" style="margin-top:10px">Show me how it works again</button>
  ${isStandalone()?'':'<button type="button" id="s-inst" style="margin-top:10px">Put the app on my home screen</button>'}
  <h2>Data</h2><p class="mut" style="margin-top:0">Everything is saved on this phone only.</p>
- <div class="row"><button type="button" id="clear" style="color:var(--bad)">Start fresh (delete demo data)</button></div>`;
+ <div class="row"><button type="button" id="clear" style="color:var(--bad)">Delete everything on this phone</button></div>`;
  document.querySelectorAll('[data-s]').forEach(el=>el.addEventListener('input',()=>{s[el.dataset.s]=el.value;save();$('#hdsub').textContent=s.biz||'Quotes for carpenters, done on site'}));
  $('#s-gst').addEventListener('change',e=>{s.gst=e.target.checked;save()});
  const setCol=c=>{s.brand=c;save();applyMode();document.querySelectorAll('#sw [data-col]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.col===c))};
@@ -1001,7 +1054,7 @@ function rSettings(){
  $('#s-logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const r=new FileReader();r.onload=()=>{img.onload=()=>{const sc=Math.min(1,400/img.width);const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);s.logo=c.toDataURL('image/png');save();rSettings();toast('Logo saved')};img.src=r.result};r.readAsDataURL(f)});
  const rm=$('#rmlogo');rm&&rm.addEventListener('click',()=>{s.logo='';save();rSettings()});
  let armed=false;
- $('#clear').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Tap again to delete everything';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Start fresh (delete demo data)'},3000);return}
+ $('#clear').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Tap again to delete everything';setTimeout(()=>{armed=false;if(e.target.isConnected)e.target.textContent='Delete everything on this phone'},3000);return}
   S=blank();save();toast('All cleared');go('settings')});
 }
 
