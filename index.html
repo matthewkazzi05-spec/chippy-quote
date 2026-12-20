@@ -411,32 +411,45 @@ function render(){
  ({list:rList,edit:rEdit,preview:rPreview,invoice:rInvoice,prices:rPrices,settings:rSettings})[view]();
 }
 
+// one shared recogniser for the whole app: iPhone often refuses a second new one
+let SRI=null,srState='idle',srOwner=null;
 function attachMic(btn,ta,upd){
  if(!btn)return;
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- const idle=btn.innerHTML;let rec=null,base='',got=false,quiet=null,wait=null;
+ const idle=btn.innerHTML;let base='',got=false,quiet=null,wait=null,tries=0;
  const keyboard=msg=>{ta.focus();toast(msg||'Tap the 🎤 on your keyboard and talk')};
- const reset=()=>{clearTimeout(quiet);clearTimeout(wait);rec=null;btn.innerHTML=idle;btn.classList.remove('on')};
+ const show=on=>{if(!btn.isConnected)return;btn.classList.toggle('on',on);if(on)btn.textContent='● Listening… tap when done';else btn.innerHTML=idle};
+ const done=()=>{clearTimeout(quiet);clearTimeout(wait);srState='idle';srOwner=null;show(false)};
+ const begin=()=>{
+  const r=SRI;r.lang='en-AU';r.interimResults=true;r.continuous=!isIOS;r.maxAlternatives=1;
+  r.onresult=e=>{
+   let txt='';for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript.trim();if(t)txt+=(txt?', ':'')+t}
+   if(!txt)return;got=true;clearTimeout(wait);
+   ta.value=(base?base+', ':'')+txt;upd&&upd();
+   clearTimeout(quiet);quiet=setTimeout(()=>{try{r.stop()}catch(e){}},2500);
+  };
+  r.onerror=e=>{const er=e&&e.error;r._err=er;
+   if(er==='not-allowed'||er==='service-not-allowed'||er==='audio-capture'){if(!got&&tries<1)return;keyboard('Voice is blocked here. Tap the 🎤 on your keyboard instead')}
+   else if(er==='no-speech')toast("Didn't catch that. Tap and try again");
+   else if(er==='network')keyboard('Voice needs internet. Try the 🎤 on your keyboard');
+  };
+  r.onend=()=>{const had=got,er=r._err;r._err=null;
+   // iPhone glitch: a fresh start sometimes gets refused once. Try one more time by itself.
+   if(!had&&(er==='not-allowed'||er==='service-not-allowed')&&tries<1){tries++;try{SRI=new SR();setTimeout(()=>{try{begin()}catch(e){done();keyboard()}},250);return}catch(e){}}
+   done();if(had)toast('Got it. Check the words, then tap the big button')};
+  r._err=null;r.start();srState='listening';srOwner=btn;show(true);
+  clearTimeout(wait);wait=setTimeout(()=>{if(srState==='listening'&&!got){try{r.abort()}catch(e){}done();keyboard("Couldn't hear you. Try the 🎤 on your keyboard")}},8000);
+ };
  btn.addEventListener('click',()=>{
-  if(rec){try{rec.stop()}catch(e){}return}
+  if(srState==='listening'&&srOwner===btn){try{SRI.stop()}catch(e){done()}return}
+  if(srState==='listening'){try{SRI.abort()}catch(e){}}
   if(!SR)return keyboard();
-  try{
-   rec=new SR();rec.lang='en-AU';rec.interimResults=true;rec.continuous=!isIOS;rec.maxAlternatives=1;
-   base=ta.value.trim();got=false;
-   rec.onresult=e=>{
-    let txt='';for(let i=0;i<e.results.length;i++){const r=e.results[i][0].transcript.trim();if(r)txt+=(txt?', ':'')+r}
-    if(!txt)return;got=true;clearTimeout(wait);
-    ta.value=(base?base+', ':'')+txt;upd&&upd();
-    clearTimeout(quiet);quiet=setTimeout(()=>{try{rec&&rec.stop()}catch(e){}},2500);
-   };
-   rec.onerror=e=>{const er=e&&e.error;
-    if(er==='not-allowed'||er==='service-not-allowed'||er==='audio-capture')keyboard('Voice is blocked here. Tap the 🎤 on your keyboard instead');
-    else if(er==='no-speech')toast("Didn't catch that. Tap and try again");
-    else if(er!=='aborted')keyboard()};
-   rec.onend=()=>{const had=got;reset();if(had)toast('Got it. Check the words, then tap the big button')};
-   rec.start();btn.textContent='● Listening… tap when done';btn.classList.add('on');
-   wait=setTimeout(()=>{if(rec&&!got){try{rec.abort()}catch(e){}reset();keyboard("Couldn't hear you. Try the 🎤 on your keyboard")}},8000);
-  }catch(e){reset();keyboard()}
+  base=ta.value.trim();got=false;tries=0;
+  try{if(!SRI)SRI=new SR();begin()}
+  catch(e){ // still finishing the last go: reset and try once more
+   try{SRI.abort()}catch(x){}
+   setTimeout(()=>{try{SRI=new SR();begin()}catch(x){done();keyboard()}},300);
+  }
  });
 }
 const hasSR=()=>true;
