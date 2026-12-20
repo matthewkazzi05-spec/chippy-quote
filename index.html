@@ -67,7 +67,7 @@ dialog .db{padding:4px 16px 16px}
 .out{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px}
 .out div{display:flex;justify-content:space-between;gap:8px}
 .logo-prev{max-height:60px;max-width:160px;display:block;margin-top:8px}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.on{opacity:1}
 #doc{display:none}
 .adds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -171,6 +171,40 @@ button.go{box-shadow:0 2px 0 rgba(0,0,0,.18)}
  #doc{display:block!important}
  .pq{padding:0}
 }
+/* ---- dead simple ---- */
+button{min-height:48px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px 14px;margin:16px 0 6px;box-shadow:0 2px 4px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06)}
+.hero h2{margin:0 0 4px;font-size:30px}
+.hero p{margin:0 0 10px}
+.hero textarea{min-height:92px;font-size:18px;border-width:2px}
+.big{width:100%;min-height:68px;font-size:24px;font-weight:800;font-family:"Barlow Condensed",Barlow,sans-serif;border-radius:14px;margin-top:10px}
+.mic{width:100%;min-height:56px;font-size:18px;margin-top:8px}
+.mic.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.links{display:flex;justify-content:center;gap:0 4px;flex-wrap:wrap;margin-top:4px}
+.item.mini{padding:0}
+.itm{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:0;background:none;padding:12px 14px;min-height:64px;font-weight:400}
+.itm b{display:block;font-size:17px}
+.itm .amt{font-size:18px}
+.item .line{margin-top:0}
+.links button{border:0;background:none;color:var(--blue);text-decoration:underline;font-weight:600}
+#heroOut{margin-top:10px}
+body.onlist #newBtn{display:none}
+.more{margin:18px 0 6px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.more>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;font-size:18px}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"+";font-size:26px;font-weight:600;color:var(--mut)}
+.more[open]>summary::after{content:"−"}
+.more>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:14px}
+.more .inner{padding:0 16px 16px}
+.more .inner h2:first-child{margin-top:4px}
+.addrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.addrow button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;padding:4px}
+.addrow .ic{margin:0 0 2px}
+.say{min-height:76px;border-width:3px}
+.say b{font-size:21px}
+.sticky .go{min-height:56px;font-size:19px}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+#f-title{font-size:19px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -290,15 +324,16 @@ const depositDue=q=>totals(q).total*num(S.settings.deposit)/100;
 function clientPrice(q,i){return i.kind==='material'?num(i.price)*(1+num(q.markup??S.settings.markup)/100):num(i.price)}
 
 let view='list',cur=null;
-function go(v,id){view=v;cur=id?S.quotes.find(q=>q.id===id):null;render();window.scrollTo(0,0)}
+function go(v,id){if(v==='edit'&&(!cur||cur.id!==id)){moreOpen=false;breakOpen=false;openItem=null}view=v;cur=id?S.quotes.find(q=>q.id===id):null;render();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function newQuote(t){
  const q={id:uid(),no:S.settings.next++,date:today(),client:'',cphone:'',cemail:'',site:'',title:t?t.title:'',notes:t?t.notes:'',status:'draft',items:t?t.items.map(i=>({...i,id:uid()})):[],photos:[],variations:[]};
  if(t&&t.markup!=null)q.markup=t.markup;
- S.quotes.unshift(q);save();go('edit',q.id);
+ S.made=true;S.quotes.unshift(q);save();go('edit',q.id);
+ return q;
 }
-$('#newBtn').addEventListener('click',()=>{
- if(!S.templates.length)return newQuote();
+$('#newBtn').addEventListener('click',()=>{if(!S.templates.length)return newQuote();pickTemplate()});
+function pickTemplate(){
  $('#calcBody').oninput=null;$('#calcBody').onchange=null;
  $('#calcTitle').textContent='New quote';
  $('#calcBody').innerHTML=`<button type="button" class="go" id="tblank" style="width:100%;margin-top:12px">Blank quote</button>
@@ -310,36 +345,84 @@ $('#newBtn').addEventListener('click',()=>{
   const b=e.target.closest('[data-t]');if(!b)return;dlg.close();newQuote(S.templates.find(t=>t.id===b.dataset.t));toast('Started from template');
  });
  dlg.showModal();
-});
+}
 
 function render(){
+ document.body.classList.toggle('onlist',view==='list');
  document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===view||(view!=='prices'&&view!=='settings'&&b.dataset.go==='list')));
  document.querySelectorAll('nav button').forEach(b=>{if(b.hasAttribute('aria-current'))b.setAttribute('aria-current','page')});
  $('#hdsub').textContent=S.settings.biz||'Quotes for carpenters, done on site';
  ({list:rList,edit:rEdit,preview:rPreview,invoice:rInvoice,prices:rPrices,settings:rSettings})[view]();
 }
 
+function attachMic(btn,onText){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!btn)return;
+ const idle=btn.innerHTML;let rec=null;
+ btn.addEventListener('click',()=>{
+  if(rec){rec.stop();return}
+  try{rec=new SR();rec.lang='en-AU';rec.interimResults=false;
+   rec.onresult=e=>onText([...e.results].map(r=>r[0].transcript).join(' '));
+   rec.onend=()=>{rec=null;btn.innerHTML=idle;btn.classList.remove('on')};rec.onerror=()=>{toast('Mic not available. Use the keyboard 🎤 instead')};
+   rec.start();btn.textContent='● Listening… tap to stop';btn.classList.add('on')}catch(e){rec=null;toast('Mic not available. Use the keyboard 🎤 instead')}
+ });
+}
+const hasSR=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+function jobTitle(t){t=t.trim().replace(/\s+/g,' ');const f=t.split(/,|;|\band\b/)[0].trim()||t;const x=f.length>50?f.slice(0,48)+'…':f;return x.charAt(0).toUpperCase()+x.slice(1)}
 function rList(){
  const qs=S.quotes;
  const won=qs.filter(q=>q.status==='accepted').reduce((a,q)=>a+totals(q).total+varTotals(q).total,0);
  const owed=qs.filter(q=>q.inv&&!q.inv.paid).reduce((a,q)=>a+totals(q).total+varTotals(q).total-num(q.inv.paidDep),0);
  const out=qs.filter(q=>q.status==='sent').reduce((a,q)=>a+totals(q).total,0);
  $('#app').innerHTML=`
- <div class="grid2" style="margin-top:14px">
+ <div class="hero">
+  <h2>What's the job?</h2>
+  <p class="mut">Say it or type it like you'd tell a mate. We'll do the maths.</p>
+  <label for="heroT" class="vh">What's the job?</label>
+  <textarea id="heroT" placeholder="e.g. 6 by 4 deck, 2 chippies 3 days">${esc(heroDraft)}</textarea>
+  ${hasSR()?`<button type="button" class="mic" id="heroMic">${ic('mic')}Tap and talk</button>`:''}
+  <div class="out" id="heroOut" hidden></div>
+  <button type="button" class="go big" id="heroGo">+ New quote</button>
+  <div class="links"><button type="button" id="heroBlank" hidden>Start a blank quote</button>${S.templates.length?'<button type="button" id="heroTpl">Use a saved job</button>':''}</div>
+ </div>
+ ${out||won?`<div class="grid2">
   <div class="card"><div class="mut">Waiting on reply</div><div class="amt" style="font-size:22px">${money(out)}</div></div>
   <div class="card"><div class="mut">Won</div><div class="amt" style="font-size:22px;color:var(--ok)">${money(won)}</div></div>
- </div>
+ </div>`:''}
  ${owed?`<div class="card"><div class="mut">Invoices not paid yet</div><div class="amt" style="font-size:22px;color:var(--bad)">${money(owed)}</div></div>`:''}
- <h2>Quotes</h2>
+ ${qs.length?'<h2>My quotes</h2>':''}
  ${qs.length?qs.map(q=>`<button type="button" class="card q ${q.inv?(q.inv.paid?'paid':'invoiced'):q.status}" data-id="${q.id}">
    <span><b>#${q.no} ${esc(q.title||'Untitled job')}</b><span class="mut">${esc(q.client||'No client yet')} · ${fmtDate(q.date)}</span></span>
    <span style="text-align:right"><span class="amt">${money(totals(q).total+varTotals(q).total)}</span><br><span class="chip ${q.inv?(q.inv.paid?'accepted':'sent'):q.status}">${q.inv?(q.inv.paid?'paid':'invoiced'):q.status}</span></span>
- </button>`).join(''):`<div class="empty">No quotes yet. Tap <b>+ New quote</b> to start one.</div>`}
+ </button>`).join(''):''}
  `;
  document.querySelectorAll('.q').forEach(b=>b.addEventListener('click',()=>go('edit',b.dataset.id)));
+ const T=$('#heroT');let parsed=[];
+ const upd=()=>{const v=T.value.trim();heroDraft=T.value;parsed=v?parseJob(v):[];
+  $('#heroGo').textContent=v?'Make my quote →':'+ New quote';$('#heroBlank').hidden=!v;
+  const o=$('#heroOut');o.hidden=!parsed.length;
+  o.innerHTML=parsed.map(p=>`<div${p.miss?' style="color:var(--mut)"':''}><span>${p.miss?'? ':'✓ '}${esc(p.label)}</span><b>${p.items.length?money(p.items.reduce((a,i)=>a+num(i.qty)*num(i.price),0)):''}</b></div>`).join('')};
+ T.addEventListener('input',upd);
+ attachMic($('#heroMic'),t=>{T.value=(T.value.trim()?T.value.trim()+', ':'')+t;upd()});
+ $('#heroGo').addEventListener('click',()=>{
+  const v=T.value.trim();
+  if(!v){if(S.templates.length)return pickTemplate();return newQuote()}
+  const its=parsed.flatMap(p=>p.items),miss=parsed.filter(p=>p.miss).length;
+  heroDraft='';const q=newQuote({title:jobTitle(v),notes:'',items:its});
+  toast(its.length?(miss?'Done. Add anything I missed below':'Quote ready. Check it over'):'Add the items below');
+ });
+ $('#heroBlank').addEventListener('click',()=>{heroDraft='';newQuote()});
+ const tp=$('#heroTpl');tp&&tp.addEventListener('click',pickTemplate);
+ if(T.value)upd();
 }
+let heroDraft='';
 
+let openItem=null;
 function itemHTML(i){
+ if(i.id!==openItem){const lt=num(i.qty)*num(i.price);
+  return `<div class="item mini" data-id="${i.id}"><button type="button" class="itm" data-open aria-label="Change ${esc(i.desc||'this line')}"><span><b>${esc(i.desc||'(no description)')}</b><span class="mut">${esc(i.qty)} ${esc(i.unit)} × ${money(i.price)}</span></span><span class="amt" data-line>${money(lt)}</span></button></div>`}
+ return itemFull(i);
+}
+function itemFull(i){
  const kinds={labour:'Labour',material:'Material',other:'Other'};
  if(i.kind==='labour'){const known=rates().some(r=>r.id===i.who);return `<div class="item" data-id="${i.id}">
   <div class="kind">Labour</div>
@@ -349,7 +432,7 @@ function itemHTML(i){
    <div><label>Hours</label><div class="step"><button type="button" data-step="-1" aria-label="One hour less">−</button><input inputmode="decimal" data-f="qty" value="${esc(i.qty)}" aria-label="Hours"><button type="button" data-step="1" aria-label="One hour more">+</button></div></div>
    <div><label>Rate $/hr</label><input inputmode="decimal" data-f="price" value="${esc(i.price)}"></div>
   </div>
-  <div class="line" data-line>${money(num(i.qty)*num(i.price))}</div>
+  <div class="row" style="justify-content:space-between;margin-top:6px"><button type="button" data-close>Done</button><span class="line" data-line>${money(num(i.qty)*num(i.price))}</span></div>
  </div>`}
  return `<div class="item" data-id="${i.id}">
   <div class="kind">${kinds[i.kind]}</div>
@@ -359,7 +442,7 @@ function itemHTML(i){
    <div class="adv"><label>Unit</label><input data-f="unit" value="${esc(i.unit)}"></div>
    <div><label>${i.kind==='labour'?'Rate $':'Price $'}</label><input inputmode="decimal" data-f="price" value="${esc(i.price)}"></div>
   </div>
-  <div class="line" data-line>${money(num(i.qty)*num(i.price))}</div>
+  <div class="row" style="justify-content:space-between;margin-top:6px"><button type="button" data-close>Done</button><span class="line" data-line>${money(num(i.qty)*num(i.price))}</span></div>
  </div>`;
 }
 function totHTML(q){const t=totals(q);return `
@@ -370,37 +453,11 @@ function totHTML(q){const t=totals(q);return `
  ${S.settings.gst?`<div class="tot"><span>GST 10%</span><span>${money(t.gst)}</span></div>`:''}
  <div class="tot big"><span>Total${S.settings.gst?' inc GST':''}</span><span>${money(t.total)}</span></div>`}
 
+let moreOpen=false,breakOpen=false;
 function rEdit(){
  const q=cur;if(!q)return go('list');
- $('#app').innerHTML=`
- <div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" id="back">‹ Quotes</button><span class="mut">Quote #${q.no}</span></div>
- <h2>Job</h2>
- <label for="f-title">Job title</label><input id="f-title" data-q="title" value="${esc(q.title)}" placeholder="e.g. Merbau deck 6m x 4m">
- <div class="grid2">
-  <div><label for="f-client">Client name</label><input id="f-client" data-q="client" value="${esc(q.client)}" autocomplete="off"></div>
-  <div><label for="f-cphone">Client phone</label><input id="f-cphone" data-q="cphone" type="tel" value="${esc(q.cphone)}"></div>
- </div>
- <label for="f-site">Site address</label><input id="f-site" data-q="site" value="${esc(q.site)}">
- <div class="grid2 adv">
-  <div><label for="f-cemail">Client email</label><input id="f-cemail" data-q="cemail" type="email" value="${esc(q.cemail)}"></div>
-  <div><label for="f-date">Quote date</label><input id="f-date" data-q="date" type="date" value="${esc(q.date)}"></div>
- </div>
- <h2>Items</h2>
- <button type="button" class="say" id="sayBtn">${ic('mic')}<b>Say or type the job</b><span>e.g. "20m paling fence 1.8 high, 2 chippies 2 days"</span></button>
- <div id="items">${q.items.map(itemHTML).join('')||'<div class="empty" id="noitems">Add labour, materials, or use a calculator to work out materials for you.</div>'}</div>
- <div class="adds">
-  <button type="button" class="go" id="addCalc">${ic('ruler')}<b>Calculator</b><span>Works out materials</span></button>
-  <button type="button" class="go" id="addLab">${ic('worker')}<b>Labour</b><span>Who, how long</span></button>
-  <button type="button" id="addMat">${ic('plank')}<b>Material</b><span>From your price list</span></button>
-  <button type="button" data-add="other" class="adv">${ic('plus')}<b>Other</b><span>Skip bin, hire</span></button>
- </div>
- <div class="adv"><label for="f-mk">Markup on materials for this quote (%)</label><input id="f-mk" inputmode="decimal" data-q="markup" value="${esc(q.markup??S.settings.markup)}" style="max-width:140px"></div>
- <label for="f-notes">Notes for the client (inclusions, exclusions)</label><textarea id="f-notes" data-q="notes">${esc(q.notes)}</textarea>
- <h2>Site photos</h2>
- <p class="mut" style="margin-top:0">Photos print on the quote. Up to 6.</p>
- <div class="photos">${q.photos.map((ph,ix)=>`<div class="ph"><img src="${esc(ph)}" alt="Site photo ${ix+1}"><button type="button" class="x" data-rmph="${ix}" aria-label="Remove photo ${ix+1}">✕</button></div>`).join('')}</div>
- ${q.photos.length<6?`<label class="btnlike" for="f-photo">${ic('camera')}Add photos</label><input id="f-photo" type="file" accept="image/*" multiple class="vh">`:''}
- <h2>Variations</h2>
+ const showVars=q.status==='accepted'||q.variations.length>0;
+ const varsHTML=`<h2>Variations</h2>
  <p class="mut" style="margin-top:0">Extra work after the quote. Get the client to sign before you start it.</p>
  <div id="vars">${q.variations.map((v,ix)=>`<div class="item" data-vid="${v.id}">
   <div class="kind">Variation ${ix+1} ${v.sig?`<span class="chip accepted">signed ${fmtDate(v.date)}</span>`:'<span class="chip">not signed</span>'}</div>
@@ -408,19 +465,51 @@ function rEdit(){
   <label>Price $ (ex GST)</label><input inputmode="decimal" data-v="amount" value="${esc(v.amount)}" ${v.sig?'disabled':''}>
   <div class="row" style="margin-top:8px">${v.sig?`<img class="sigimg" src="${esc(v.sig)}" alt="Signature of ${esc(v.name)}"><span class="mut">${esc(v.name)}</span>`:`<button type="button" class="go" data-signv>${ic('pen')}Client signs</button>`}<button type="button" data-pdfv>PDF</button></div>
  </div>`).join('')}</div>
- <button type="button" id="addVar">+ Add variation</button>
- <label for="f-status">Status</label>
- <select id="f-status" data-q="status">${['draft','sent','accepted','declined'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select>
- <button type="button" id="tsave" style="width:100%;margin-top:14px">${ic('star')}Save this job as a template</button>
- <h2>Totals</h2><div class="card" id="tots">${totHTML(q)}</div>
- <div class="sticky">
-  <div class="tot" style="font-weight:800;font-size:18px"><span>Total</span><span id="stot">${money(totals(q).total)}</span></div>
-  <div class="row" style="margin-top:6px">
-   <button type="button" class="go" id="prev" style="flex:2">View & send quote</button>
-   <button type="button" id="dup" style="flex:1">Copy</button>
-   <button type="button" id="del" style="flex:1;color:var(--bad)">Delete</button>
+ <button type="button" id="addVar">+ Add variation</button>`;
+ $('#app').innerHTML=`
+ <div class="qhead"><button type="button" id="back">‹ Back</button><span class="mut">Quote #${q.no}</span></div>
+ <label for="f-title">What's the job?</label><input id="f-title" data-q="title" value="${esc(q.title)}" placeholder="e.g. Merbau deck 6m x 4m">
+ <h2>What's in it</h2>
+ <div id="items">${q.items.map(itemHTML).join('')||'<div class="empty" id="noitems">Nothing yet. Tap the big button below and say the job.</div>'}</div>
+ <button type="button" class="say" id="sayBtn">${ic('mic')}<b>${q.items.length?'Say or type more':'Say or type the job'}</b><span>e.g. "20m paling fence 1.8 high, 2 chippies 2 days"</span></button>
+ <div class="addrow">
+  <button type="button" id="addCalc">${ic('ruler')}Calculator</button>
+  <button type="button" id="addLab">${ic('worker')}Labour</button>
+  <button type="button" id="addMat">${ic('plank')}Material</button>
+ </div>
+ <h2>Who's it for?</h2>
+ <div class="grid2">
+  <div><label for="f-client">Name</label><input id="f-client" data-q="client" value="${esc(q.client)}" autocomplete="off"></div>
+  <div><label for="f-cphone">Phone</label><input id="f-cphone" data-q="cphone" type="tel" value="${esc(q.cphone)}"></div>
+ </div>
+ ${showVars?varsHTML:''}
+ <details class="more" id="more" ${moreOpen?'open':''}><summary>More options</summary><div class="inner">
+  <p class="mut" style="margin-top:0">Address, notes, photos${showVars?'':', variations'}, markup, templates. All optional.</p>
+  <label for="f-site">Site address</label><input id="f-site" data-q="site" value="${esc(q.site)}">
+  <div class="grid2 adv">
+   <div><label for="f-cemail">Client email</label><input id="f-cemail" data-q="cemail" type="email" value="${esc(q.cemail)}"></div>
+   <div><label for="f-date">Quote date</label><input id="f-date" data-q="date" type="date" value="${esc(q.date)}"></div>
   </div>
+  <label for="f-notes">Notes for the client (what's in, what's not)</label><textarea id="f-notes" data-q="notes">${esc(q.notes)}</textarea>
+  <button type="button" data-add="other" class="adv" style="width:100%;margin-top:10px">${ic('plus')}Add other cost (skip bin, hire)</button>
+  <div class="adv"><label for="f-mk">Markup on materials for this quote (%)</label><input id="f-mk" inputmode="decimal" data-q="markup" value="${esc(q.markup??S.settings.markup)}" style="max-width:140px"></div>
+  <h2>Site photos</h2>
+  <p class="mut" style="margin-top:0">Photos print on the quote. Up to 6.</p>
+  <div class="photos">${q.photos.map((ph,ix)=>`<div class="ph"><img src="${esc(ph)}" alt="Site photo ${ix+1}"><button type="button" class="x" data-rmph="${ix}" aria-label="Remove photo ${ix+1}">✕</button></div>`).join('')}</div>
+  ${q.photos.length<6?`<label class="btnlike" for="f-photo">${ic('camera')}Add photos</label><input id="f-photo" type="file" accept="image/*" multiple class="vh">`:''}
+  ${showVars?'':varsHTML}
+  <label for="f-status">Status</label>
+  <select id="f-status" data-q="status">${['draft','sent','accepted','declined'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select>
+  <button type="button" id="tsave" style="width:100%;margin-top:14px">${ic('star')}Save this job as a template</button>
+  <div class="row" style="margin-top:10px"><button type="button" id="dup" style="flex:1">Copy quote</button><button type="button" id="del" style="flex:1;color:var(--bad)">Delete</button></div>
+ </div></details>
+ <details class="more" id="brk" ${breakOpen?'open':''}><summary>How the total adds up</summary><div class="inner"><div id="tots">${totHTML(q)}</div></div></details>
+ <div class="sticky">
+  <div class="tot" style="font-weight:800;font-size:20px"><span>Total${S.settings.gst?' inc GST':''}</span><span id="stot">${money(totals(q).total)}</span></div>
+  <button type="button" class="go" id="prev" style="width:100%;margin-top:6px">View & send quote ›</button>
  </div>`;
+ $('#more').addEventListener('toggle',e=>moreOpen=e.target.open);
+ $('#brk').addEventListener('toggle',e=>breakOpen=e.target.open);
  const app=$('#app');
  $('#back').addEventListener('click',()=>go('list'));
  app.querySelectorAll('[data-q]').forEach(el=>el.addEventListener('input',()=>{q[el.dataset.q]=el.dataset.q==='markup'?num(el.value):el.value;save();(($('#tots').innerHTML=totHTML(q)),($('#stot').textContent=money(totals(q).total)))}));
@@ -432,6 +521,8 @@ function rEdit(){
  $('#items').addEventListener('click',e=>{
   const st=e.target.closest('[data-step]');
   if(st){const box=st.closest('.item');const it=q.items.find(i=>i.id===box.dataset.id);it.qty=Math.max(0,num(it.qty)+num(st.dataset.step));box.querySelector('[data-f=qty]').value=it.qty;save();box.querySelector('[data-line]').textContent=money(num(it.qty)*num(it.price));$('#tots').innerHTML=totHTML(q);$('#stot').textContent=money(totals(q).total);return}
+  const op=e.target.closest('[data-open]');if(op){openItem=op.closest('.item').dataset.id;rEdit();const b=document.querySelector(`#items .item[data-id="${openItem}"]`);b&&b.scrollIntoView({block:'center'});return}
+  if(e.target.closest('[data-close]')){openItem=null;rEdit();return}
   if(!e.target.closest('[data-del]'))return;const box=e.target.closest('.item');
   q.items=q.items.filter(i=>i.id!==box.dataset.id);save();rEdit();
  });
@@ -457,7 +548,7 @@ function rEdit(){
   save();toast(files.length+' photo'+(files.length===1?'':'s')+' added');rEdit();
  });
  app.querySelectorAll('[data-rmph]').forEach(b=>b.addEventListener('click',()=>{q.photos.splice(+b.dataset.rmph,1);save();rEdit()}));
- $('#addVar').addEventListener('click',()=>{q.variations.push({id:uid(),desc:'',amount:0,date:'',sig:'',name:''});save();rEdit();const l=document.querySelector('#vars .item:last-child input');l&&l.focus()});
+ $('#addVar').addEventListener('click',()=>{moreOpen=true;q.variations.push({id:uid(),desc:'',amount:0,date:'',sig:'',name:''});save();rEdit();const l=document.querySelector('#vars .item:last-child input');l&&l.focus()});
  $('#vars').addEventListener('input',e=>{const box=e.target.closest('[data-vid]'),f=e.target.dataset.v;if(!box||!f)return;const v=q.variations.find(x=>x.id===box.dataset.vid);v[f]=f==='amount'?num(e.target.value):e.target.value;save()});
  $('#vars').addEventListener('click',e=>{
   const box=e.target.closest('[data-vid]');if(!box)return;const v=q.variations.find(x=>x.id===box.dataset.vid);
@@ -465,7 +556,7 @@ function rEdit(){
   else if(e.target.closest('[data-signv]')){if(!v.desc){toast('Add what the extra work is first');return}signSheet(`Variation: ${v.desc}`,`${money(num(v.amount)*(S.settings.gst?1.1:1))}${S.settings.gst?' inc GST':''}. By signing, the client agrees to this extra work and price.`,(img,name)=>{v.sig=img;v.name=name;v.date=today();save();rEdit();toast('Variation signed')})}
   else if(e.target.closest('[data-pdfv]')){printDoc(varDoc(q,v),`Variation ${q.no}-${q.variations.indexOf(v)+1}`)}
  });
- $('#prev').addEventListener('click',()=>go('preview',q.id));
+ $('#prev').addEventListener('click',()=>{if(!q.items.length){toast('Add what\'s in the job first');$('#sayBtn').focus();return}if(needsBiz())return bizSheet(()=>go('preview',q.id));go('preview',q.id)});
  $('#dup').addEventListener('click',()=>{const c=JSON.parse(JSON.stringify(q));c.id=uid();c.no=S.settings.next++;c.status='draft';c.date=today();c.title=(q.title||'Job')+' (copy)';c.items.forEach(i=>i.id=uid());delete c.sig;delete c.sigName;delete c.sigDate;delete c.inv;c.variations=[];S.quotes.unshift(c);save();toast('Copied as #'+c.no);go('edit',c.id)});
  let armed=false;
  $('#del').addEventListener('click',e=>{
@@ -473,7 +564,7 @@ function rEdit(){
   S.quotes=S.quotes.filter(x=>x.id!==q.id);save();toast('Quote deleted');go('list');
  });
 }
-function addItems(q,its){q.items.push(...its);save();if(view==='edit'){rEdit();const last=document.querySelector('#items .item:last-child');last&&last.scrollIntoView({block:'center'})}}
+function addItems(q,its){q.items.push(...its);openItem=its.length===1&&(!its[0].desc||its[0].kind==='other'||its[0].kind==='labour'&&its[0].desc==='Labour')?its[0].id:null;save();if(view==='edit'){rEdit();const last=document.querySelector('#items .item:last-child');last&&last.scrollIntoView({block:'center'})}}
 
 function shrink(file,max,qual){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const img=new Image();img.onerror=rej;img.onload=()=>{const sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qual))};img.src=r.result};r.readAsDataURL(file)})}
 function printDoc(html,title){$('#doc').innerHTML=html;const old=document.title;document.title=title;window.print();setTimeout(()=>document.title=old,1000)}
@@ -526,7 +617,9 @@ function parseJob(text){
    out.push({label:`${n} × ${r.name}, ${lab2}`,items:[{id:uid(),kind:'labour',desc:`${r.name} x ${n}, ${lab2}`,qty:n*hrs,unit:'hrs',price:r.rate,who:r.id}]});
    continue;
   }
-  if(/deck/.test(x)){const d=dims(x);if(d){calc('deck',{len:d[0],wid:d[1]},`Deck ${d[0]}m x ${d[1]}m`);continue}}
+  if(/deck/.test(x)){const d=dims(x);if(d){calc('deck',{len:d[0],wid:d[1]},`Deck ${d[0]}m x ${d[1]}m`);continue}
+   const a=x.match(new RegExp(N+'\\s*(?:m2|m²|sqm|sq\\s*m|square(?:\\s*met(?:re|er)s?)?|squares?|m)\\b'))||x.match(new RegExp(N));
+   if(a){const ar=+a[1],w=Math.min(4,Math.round(Math.sqrt(ar)*10)/10)||1,l=Math.round(ar/w*10)/10;calc('deck',{len:l,wid:w},`Deck about ${ar}m² (${l}m x ${w}m)`);continue}}
   if(/pergola/.test(x)){const d=dims(x);if(d){calc('pergola',{len:d[0],wid:d[1]},`Pergola ${d[0]}m x ${d[1]}m`);continue}}
   if(/fenc|paling/.test(x)){const h=high(x);const x2=h?x.replace(new RegExp(String(h).replace('.','\\.')+'m?\\s*(high|tall)'),''):x;const l=first(x2);if(l){const o={len:l};if(h)o.hgt=h;calc('fence',o,`Paling fence ${l}m${h?', '+h+'m high':''}`);continue}}
   if(/clad|weatherboard/.test(x)){const d=dims(x);if(d){calc('clad',{len:d[0],hgt:d[1]},`Cladding ${d[0]}m x ${d[1]}m`);continue}}
@@ -535,7 +628,8 @@ function parseJob(text){
   if(/stair|step/.test(x)){const mm=x.match(/(\d{3,4})\s*mm/);const st=x.match(new RegExp(N+'\\s*(?:steps?|risers?|stairs?)'));
    if(mm||st){const rise=mm?+mm[1]:Math.round(+st[1]*180);calc('stairs',{rise},`Stairs, ${rise}mm rise`);continue}}
   if(/door/.test(x)){const m=x.match(new RegExp(N+'\\s*(?:\\w+\\s)?doors?'));if(m){calc('doors',{n:+m[1]},`Hang ${m[1]} doors`);continue}}
-  out.push({label:'Not sure what this is: "'+x+'"',items:[],miss:true});
+  if(/^(?:in\s+|using\s+|with\s+)?(?:merbau|treated pine|pine|hardwood|spotted gum|blackbutt|composite|timber|h3|h4|kwila|jarrah|cypress|trex|modwood)(?:\s+\w+)?$/.test(x))continue;
+  out.push({label:'Not sure about "'+x+'". Add it yourself',items:[],miss:true});
  }
  return out;
 }
@@ -773,6 +867,31 @@ function invDoc(q){const s=S.settings,t=totals(q),vt=varTotals(q),inv=q.inv;
  ${payDoc(s)}
  <div class="terms">Payment due by ${fmtDate(inv.due)}. Please use INV-${q.no} as the reference. Thanks for your business.</div></div>`}
 function shareText(q){const s=S.settings,t=totals(q);return `Hi ${q.client||''},\n\nThanks for having us out. Here's your quote #${q.no} for: ${q.title||'the job'}.\n\nTotal: ${money(t.total)}${s.gst?' inc GST':''}\nValid until ${fmtDate(addDays(q.date||today(),num(s.valid)||30))}.\n\nReply to this message to accept and we'll get you booked in.\n\n${s.biz}${s.phone?'\n'+s.phone:''}`}
+const DEMO_BIZ='Demo Carpentry Co';
+const needsBiz=()=>!S.askedBiz&&(!S.settings.biz||S.settings.biz===DEMO_BIZ);
+function bizSheet(done){
+ $('#calcBody').oninput=null;$('#calcBody').onchange=null;
+ $('#calcTitle').textContent='Put your name on it';
+ const s=S.settings,demoB=s.biz===DEMO_BIZ;
+ $('#calcBody').innerHTML=`<p class="mut" style="margin:10px 0 0">This goes on the top of the quote. You only do this once.</p>
+ <label for="bz-n">Business name</label><input id="bz-n" value="${demoB?'':esc(s.biz)}" autocomplete="organization">
+ <label for="bz-p">Phone</label><input id="bz-p" type="tel" value="${demoB?'':esc(s.phone)}" autocomplete="tel">
+ <label class="btnlike" for="bz-l" style="margin-top:12px">${ic('camera')}<span id="bz-lt">${s.logo?'Change logo':'Add logo (optional)'}</span></label><input id="bz-l" type="file" accept="image/*" class="vh">
+ <button type="button" class="go big" id="bz-ok">Done</button>
+ <button type="button" id="bz-skip" style="width:100%;margin-top:8px">Skip for now</button>
+ <p class="mut" style="margin:10px 0 0">ABN, bank details and the rest live in <b>My business</b> when you want them.</p>`;
+ let logo=null;
+ $('#bz-l').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const r=new FileReader();r.onload=()=>{img.onload=()=>{const sc=Math.min(1,400/img.width);const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);logo=c.toDataURL('image/png');$('#bz-lt').textContent='Logo added ✓'};img.src=r.result};r.readAsDataURL(f)});
+ const fin=()=>{S.askedBiz=true;save();dlg.close();render();done()};
+ $('#bz-ok').addEventListener('click',()=>{
+  const n=$('#bz-n').value.trim(),ph=$('#bz-p').value.trim();
+  if(n){if(s.biz===DEMO_BIZ)Object.assign(s,{abn:'',email:'',addr:'',bank:'',bsb:'',acct:''});s.biz=n}
+  if(ph)s.phone=ph;else if(n&&s.phone==='0400 000 000')s.phone='';
+  if(logo)s.logo=logo;fin();
+ });
+ $('#bz-skip').addEventListener('click',fin);
+ dlg.showModal();setTimeout(()=>$('#bz-n').focus(),50);
+}
 function rPreview(){
  const q=cur;if(!q)return go('list');
  $('#app').innerHTML=`
@@ -783,6 +902,7 @@ function rPreview(){
  <div class="row" style="margin-top:8px"><button type="button" id="inv" class="dark" style="flex:1">${ic('cash')}${q.inv?'Open invoice':'Turn into invoice'}</button></div></div>
  <div id="preview">${quoteDoc(q)}</div>`;
  $('#back').addEventListener('click',()=>go('edit',q.id));
+ if(!S.instAsked&&shouldPrompt()){S.instAsked=true;save();setTimeout(()=>showInstall(),1500)}
  $('#pdf').addEventListener('click',()=>printDoc(quoteDoc(q),`Quote ${q.no} ${q.client||''}`.trim()));
  $('#share').addEventListener('click',async()=>{
   const text=shareText(q);
@@ -889,12 +1009,12 @@ function inkFor(hex){const h=(hex||'#f2b705').replace('#','');const [r,g,b]=[0,2
 function applyMode(){document.body.classList.toggle('simple',!!S.settings.simple);const b=S.settings.brand||'#f2b705';document.documentElement.style.setProperty('--hi',b);document.documentElement.style.setProperty('--hiink',inkFor(b));const m=document.querySelector('meta[name=theme-color]');m&&m.setAttribute('content',b)}
 /* ---------- first-time walkthrough ---------- */
 const TOUR=[
- {v:'list',sel:'#newBtn',t:'Tap here to start a new quote. You can also start from a saved job.'},
+ {v:'list',sel:'#heroGo',t:'Type or say the job in the box, then tap here. Leave it empty for a blank quote.'},
  {v:'edit',sel:'#sayBtn',t:'Fastest way: say or type the job, like "20m paling fence 1.8 high, 2 chippies 2 days". It does the maths.'},
  {v:'edit',sel:'#addCalc',t:'Or pick a job type (deck, fence, wall…) and type the measurements. It works out the materials.'},
  {v:'edit',sel:'#addLab',t:'Add who is working and for how long. Each worker has their own rate.'},
  {v:'edit',sel:'#prev',t:'When it looks right, tap here. The client can sign on your phone, or you send a PDF.'},
- {v:'prices',sel:'nav button[data-go=prices]',t:'Put in your own prices and rates here once. Every quote uses them. Simple mode is in My business.'}
+ {v:'prices',sel:'nav button[data-go=prices]',t:'Put in your own prices and rates here once. Every quote uses them.'}
 ];
 let tourAt=-1;
 function startTour(){tourAt=0;showTour()}
@@ -928,7 +1048,7 @@ let deferredInstall=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(shouldPrompt())showInstall()});
 addEventListener('appinstalled',()=>{S.installed=true;save();closeInstall()});
 function shouldPrompt(){
- if(isStandalone()||S.installed||!isMobile)return false;
+ if(isStandalone()||S.installed||!isMobile||!S.made)return false;
  try{if(window.top!==window)return false}catch(e){return false}
  return !(S.installSnooze&&Date.now()<S.installSnooze);
 }
@@ -966,9 +1086,8 @@ function showInstall(force){
  $('#instLater').focus();
  return true;
 }
-function closeInstall(){const w=$('#inst');if(w){w.remove();if(!S.toured&&tourAt<0)setTimeout(startTour,300)}}
-if(shouldPrompt())setTimeout(()=>{if(!showInstall()&&!S.toured)startTour()},500);
-else if(!S.toured)setTimeout(startTour,400);
+function closeInstall(){const w=$('#inst');w&&w.remove()}
+if(shouldPrompt())setTimeout(()=>showInstall(),500);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script>
 </body>
